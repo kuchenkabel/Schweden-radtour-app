@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Offline-first app for a family bike tour in Sweden (summer 2027). The same TypeScript code ships as:
 - an **Android APK** (Capacitor 7, target devices: Xiaomi Redmi), released as `apk-latest`
-- a **WebApp** on GitHub Pages (`kuchenkabel.github.io/schweden-radtour-app`), used for planning on a laptop
+- a **WebApp** on GitHub Pages (`kuchenkabel.github.io/Schweden-radtour-app`), used for planning on a laptop
 
 UI text, docs, commit messages and PR descriptions are **German**.
 
