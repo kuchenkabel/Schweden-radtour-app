@@ -153,4 +153,41 @@ describe("Sync-Ablauf", () => {
     await sync.connect(cfg);
     expect(file === null || remoteDoc().kind === "schweden-radtour-sync").toBe(true);
   });
+  it("Kurzfassung wird nachgereicht, ohne beim anderen Gerät eine Rückfrage auszulösen", async () => {
+    current = "laptop";
+    devices.laptop.set("plan", JSON.stringify(plan("A")));
+    await sync.connect(cfg);
+    current = "handy";
+    await sync.connect(cfg);
+    expect(remoteDoc().summary).toBeUndefined();
+    const before = remoteDoc().updated;
+
+    // Laptop kann jetzt eine Kurzfassung bilden: lädt sie hoch, ohne eigene Änderung
+    current = "laptop";
+    let pushes = 0;
+    const summary = () => ({ v: 1, planUpdated: "x", days: [{ day: 1 }] });
+    sync.setHooks({
+      apply: async () => void applied.push(current),
+      resolve: async () => { throw new Error("keine Rückfrage erwartet"); },
+      summary,
+      summaryOutdated: (r: any, l) => !!l && (!r || r.v !== l.v),
+    });
+    const shaBefore = file!.sha;
+    await sync.syncNow();
+    expect(remoteDoc().summary.days.length).toBe(1);
+    expect(remoteDoc().updated).toBe(before);
+    expect(file!.sha).not.toBe(shaBefore);
+    pushes = shaN;
+    await sync.syncNow(); // schon aktuell: kein weiteres Hochladen
+    expect(shaN).toBe(pushes);
+
+    // Handy hat inzwischen etwas geändert: lädt hoch, ohne zu fragen
+    current = "handy";
+    applied.length = 0;
+    devices.handy.set("plan", JSON.stringify(plan("Handy")));
+    await sync.markDirty();
+    await sync.syncNow();
+    expect(remoteDoc().data.plan.name).toBe("Handy");
+    expect(applied).toEqual([]);
+  });
 });

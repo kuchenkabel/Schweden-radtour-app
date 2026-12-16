@@ -35,3 +35,12 @@ Token auf GitHub löschen, ein neues anlegen und neu verbinden.
 - „Token darf nur lesen“: beim Token „Contents: Read and write“ einstellen (Token lässt sich nachträglich bearbeiten).
 - „Repo nicht gefunden“: Schreibweise `besitzer/name` prüfen und ob das Token für dieses Repo freigegeben ist.
 - „Token ungültig oder abgelaufen“: neues Token anlegen und neu verbinden.
+
+## Kurzfassung für die Übersichtsseite (Homeserver)
+
+Die App schreibt zusätzlich das Feld `summary` in die Sync-Datei: Tagesplan mit Etappen, Schlafplätzen und
+Warnungen, Supermärkte und Trinkwasser entlang der Route (km) und die Listen mit erledigten Punkten.
+Die Übersichtsseite auf dem Homeserver (`radtour.home`, Repo `homeserver`) liest nur diese Datei.
+Andere Geräte übernehmen `summary` nie. Fehlt die Kurzfassung oder passt sie nicht zum Plan, lädt die App
+sie beim nächsten Abgleich nach, ohne dass sich der Datenstand (`rev`) ändert; das andere Gerät fragt dann nicht nach.
+Format: `src/summary.ts` (bei Änderungen `SUMMARY_VERSION` erhöhen).

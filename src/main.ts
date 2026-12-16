@@ -22,6 +22,7 @@ import {
 import { load, save } from "./store";
 import { connect, disconnect, getState, initSync, loadConfig, makeSyncCode, normalizeRepo, parseSyncCode, syncNow, type Conflict, type SyncConfig } from "./sync";
 import { PACKLISTE, VOR_DER_TOUR, type CheckGroup } from "./content/checklists";
+import { buildSummary, summaryOutdated } from "./summary";
 import { ALLEMANSRAETT, NOTFALL_INFO, SCHWEDISCH_SAETZE, XIAOMI_HILFE } from "./content/texts";
 import transportRules from "../data/transport-rules.json";
 
@@ -1634,7 +1635,14 @@ async function init() {
   refreshWeather();
   setInterval(refreshWeather, 30 * 60 * 1000);
   initIncoming();
-  initSync({ apply: applySynced, resolve: resolveConflict, status: refreshSyncStatus });
+  initSync({
+    apply: applySynced,
+    resolve: resolveConflict,
+    status: refreshSyncStatus,
+    // Kurzfassung für die Übersichtsseite auf dem Homeserver (Etappen, Schlafplätze, Listen)
+    summary: () => (S.plan && S.index ? buildSummary({ plan: S.plan, days: S.days, routePois: S.routePois, checks: S.checks, custom: S.custom }) : null),
+    summaryOutdated,
+  });
   refreshSyncStatus();
   selftest();
 }

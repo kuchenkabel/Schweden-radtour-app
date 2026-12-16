@@ -21,11 +21,17 @@ export interface SyncDoc {
   updated: string;
   device: string;
   data: SyncData;
+  /** Zufällige Kennung des Datenstands; bleibt gleich, wenn nur die Kurzfassung erneuert wird */
+  rev?: string;
+  /** Kurzfassung für Übersichtsseiten (Etappen, Listen). Wird nur geschrieben, nie übernommen. */
+  summary?: unknown;
 }
 
 interface SyncState {
   /** sha der Datei beim letzten erfolgreichen Abgleich */
   sha?: string;
+  /** `rev` der Sync-Datei beim letzten Abgleich (gleich = nur die Kurzfassung wurde erneuert) */
+  rev?: string;
   /** Lokale Änderungen, die noch nicht hochgeladen sind */
   dirty: boolean;
   lastSync?: string;
@@ -40,6 +46,10 @@ export interface SyncHooks {
   resolve(c: Conflict): Promise<boolean>;
   /** Status hat sich geändert (für die Anzeige). */
   status?(): void;
+  /** Kurzfassung des aktuellen Stands (null = noch nicht berechenbar). */
+  summary?(): Record<string, unknown> | null;
+  /** Ist die Kurzfassung in der Sync-Datei veraltet? Dann wird ohne eigene Änderung hochgeladen. */
+  summaryOutdated?(remote: unknown, local: Record<string, unknown> | null): boolean;
 }
 
 const API = "https://api.github.com";
@@ -213,7 +223,7 @@ async function runOnce(): Promise<void> {
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       const remote = await fetchRemote(cfg);
-      const remoteChanged = !!remote?.doc && remote.sha !== st.sha;
+      const remoteChanged = !!remote?.doc && remote.sha !== st.sha && !(st.rev && remote.doc.rev === st.rev);
       if (remote?.doc && remoteChanged) {
         let takeRemote = !st.dirty;
         if (st.dirty) {
@@ -222,14 +232,20 @@ async function runOnce(): Promise<void> {
         }
         if (takeRemote) {
           await applyRemote(remote.doc!);
-          Object.assign(st, { sha: remote.sha, dirty: false });
+          Object.assign(st, { sha: remote.sha, dirty: false, rev: remote.doc!.rev });
           break;
         }
       }
-      if (!st.dirty && remote?.doc) { st.sha = remote.sha; break; }
+      const summary = hooks?.summary?.() ?? null;
+      const refresh = !st.dirty && !!remote?.doc && !!hooks?.summaryOutdated?.(remote.doc.summary, summary);
+      if (!st.dirty && remote?.doc && !refresh) { Object.assign(st, { sha: remote.sha, rev: remote.doc.rev }); break; }
       const doc: SyncDoc = { kind: "schweden-radtour-sync", version: 1, updated: new Date().toISOString(), device: deviceName(), data: await localData() };
+      if (summary) doc.summary = summary;
+      // Nur die Kurzfassung erneuert: Kennung und Zeitpunkt bleiben, damit das andere Gerät nichts Neues vermutet
+      if (refresh) Object.assign(doc, { updated: remote!.doc!.updated, rev: remote!.doc!.rev });
+      else doc.rev = Math.random().toString(36).slice(2) + Date.now().toString(36);
       const sha = await pushRemote(cfg, doc, remote?.sha);
-      if (sha) { Object.assign(st, { sha, dirty: false }); break; }
+      if (sha) { Object.assign(st, { sha, dirty: false, rev: doc.rev }); break; }
       // Jemand anderes war schneller: nochmal holen
     }
     st.lastSync = new Date().toISOString();
