@@ -13,9 +13,11 @@ Bricht mit Fehler ab, wenn keine Nationalparks/Reservate geladen werden konnten.
 
 Aufruf: fetch_protected.py <ausgabe.geojsonseq>
 """
+import http.client
 import json
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -29,9 +31,20 @@ CAP = 2000  # beobachtete Höchstzahl je Abfrage beim Naturvårdsregistret-WFS
 
 
 def get(url, timeout=300):
+    """Lädt eine Adresse; der Server ist ab und zu kurz weg, deshalb mehrere Versuche mit Wartezeit."""
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    waits = [30, 60, 120, 240]
+    while True:
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except (OSError, http.client.HTTPException) as e:
+            code = getattr(e, "code", None)
+            if not waits or (code and code < 500 and code != 429):
+                raise
+            w = waits.pop(0)
+            print(f"  Abruf fehlgeschlagen ({e}), neuer Versuch in {w} s", file=sys.stderr, flush=True)
+            time.sleep(w)
 
 
 def capabilities(base, want):
