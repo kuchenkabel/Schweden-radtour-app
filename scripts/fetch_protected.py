@@ -150,9 +150,9 @@ def fetch(base, want, max_lat=70.0):
         w, s, e, n, depth = todo.pop()
         try:
             part, _ = fetch_paged(base, layer, fmts, bbox_param(order, w, s, e, n), fmt)
-        except http.client.IncompleteRead as e:
+        except http.client.IncompleteRead as err:
             part = None  # Antwort zu groß
-            print(f"  Kachel {w:.2f},{s:.2f}: abgeschnitten ({e}), teile weiter", file=sys.stderr)
+            print(f"  Kachel {w:.2f},{s:.2f}: abgeschnitten ({err}), teile weiter", file=sys.stderr)
         if part is None or len(part) >= CAP * 0.9:
             if depth >= 8:
                 raise RuntimeError(f"Kachel {w},{s},{e},{n} hat zu viele Flächen")
