@@ -60,6 +60,23 @@ const checks = await page.evaluate(async (familie) => {
   }
   return out;
 }, familie);
+
+// Zufahrten zu den Schlafplätzen auf der Referenzroute (nur Anzeige im Log: hängt am öffentlichen Router)
+try {
+  const gpx = await (await fetch("https://github.com/kuchenkabel/Schweden-radtour-app/releases/download/route-latest/trelleborg-kueste-inland-goeteborg.gpx")).text();
+  const line = [...gpx.matchAll(/<trkpt lat="([\d.]+)" lon="([\d.]+)">(?:\s*<ele>([-\d.]+)<\/ele>)?/g)].map((m) => [Number(m[2]), Number(m[1]), ...(m[3] ? [Number(m[3])] : [])]);
+  const plan = { version: 1, name: "Test", startDate: "2027-07-18", waypoints: [line[0], line[line.length - 1]], line, settings: { minKm: 40, maxKm: 60, targetKm: 50, restAfter: 2 } };
+  await page.evaluate((p) => localStorage.setItem("CapacitorStorage.plan", JSON.stringify(p)), plan);
+  page.on("console", (m) => { if (m.text().includes("[zufahrt]")) console.log(`  ${m.text()}`); });
+  await page.reload();
+  await page.waitForTimeout(3000);
+  await page.click('[data-tab="planen"]');
+  await page.waitForSelector(".day[data-day]", { timeout: 30000 });
+  await page.waitForFunction(() => !document.body.innerText.includes("Zufahrt noch nicht berechnet"), null, { timeout: 120000 }).catch(() => console.log("  (nicht alle Zufahrten berechnet)"));
+  for (const t of await page.$$eval(".day[data-day]", (els) => els.map((e) => e.innerText.split("\n").filter((l) => /^(Tag|🌙|↪)|abseits/.test(l.trim())).join(" | ")))) console.log(`  ${t}`);
+} catch (e) {
+  console.log(`  Zufahrten nicht geprüft: ${e.message}`);
+}
 await browser.close();
 server.close();
 

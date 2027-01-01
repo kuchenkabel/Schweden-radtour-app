@@ -1,4 +1,5 @@
 import { getJson, postText } from "./http";
+import { isUnreachable } from "./access";
 import type { LonLat } from "./geo";
 import familieTemplate from "./brouter/familie.brf?raw";
 
@@ -49,7 +50,7 @@ export async function brouterRoute(waypoints: LonLat[], profile: RouteProfile = 
     gj = await getJson(url(await profileId(profile)));
   } catch (e) {
     // Hochgeladene Profile löscht der Server nach einiger Zeit: einmal neu hochladen
-    if (profile === "trekking") throw e;
+    if (profile === "trekking" || isUnreachable((e as Error).message)) throw e;
     gj = await getJson(url(await profileId(profile, true)));
   }
   const coords: number[][] = gj.features?.[0]?.geometry?.coordinates;
@@ -78,14 +79,14 @@ export function parseGpx(xml: string): { name: string; line: LonLat[] } {
 }
 
 /** Erzeugt GPX für OsmAnd/Organic Maps. */
-export function toGpx(name: string, line: LonLat[]): string {
+export function toGpx(name: string, line: LonLat[], wpts: { name: string; p: LonLat }[] = []): string {
   const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
   const pts = line
     .map((p) => `<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}">${p[2] !== undefined ? `<ele>${p[2].toFixed(1)}</ele>` : ""}</trkpt>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Schweden-Radtour-App" xmlns="http://www.topografix.com/GPX/1/1">
-<trk><name>${esc(name)}</name><trkseg>
+${wpts.map((w) => `<wpt lat="${w.p[1].toFixed(6)}" lon="${w.p[0].toFixed(6)}"><name>${esc(w.name)}</name></wpt>\n`).join("")}<trk><name>${esc(name)}</name><trkseg>
 ${pts}
 </trkseg></trk></gpx>`;
 }

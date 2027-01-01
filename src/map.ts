@@ -87,6 +87,8 @@ export interface MapView {
   /** Offizielle Radrouten (Waymarked Trails, online) ein-/ausblenden */
   setCycleRoutes(on: boolean): void;
   setStages(stages: Stage[], highlightDay?: number): void;
+  /** Zufahrten von der Route zu den Schlafplätzen (gestrichelt) */
+  setAccess(lines: LonLat[][]): void;
   setPois(pois: Poi[], visible: Set<Cat>): void;
   setVisibleCats(visible: Set<Cat>): void;
   onPoiClick(cb: (p: Poi) => void): void;
@@ -118,6 +120,7 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
     route: [] as LonLat[],
     waypoints: [] as LonLat[],
     stages: [] as Stage[],
+    access: [] as LonLat[][],
     highlight: undefined as number | undefined,
     pois: [] as Poi[],
     visible: new Set<Cat>(),
@@ -159,6 +162,9 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
       paint: { "line-color": ["case", ["==", ["get", "hl"], 1], "#d81b60", "#6a1b9a"], "line-width": 4 },
       layout: { "line-cap": "round", "line-join": "round" },
     }, labelsBefore);
+    map.addSource("access", { type: "geojson", data: fc([]) });
+    map.addLayer({ id: "access-casing", type: "line", source: "access", paint: { "line-color": "#fff", "line-width": 6 }, layout: { "line-cap": "round", "line-join": "round" } }, labelsBefore);
+    map.addLayer({ id: "access", type: "line", source: "access", paint: { "line-color": "#d81b60", "line-width": 3.5, "line-dasharray": [1.5, 1] } }, labelsBefore);
     map.addSource("app-pois", { type: "geojson", data: fc([]) });
     map.addLayer({
       id: "app-pois", type: "circle", source: "app-pois",
@@ -250,6 +256,9 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
       routeFeatures.push({ type: "Feature", properties: { hl: 0 }, geometry: { type: "LineString", coordinates: state.route.map((p) => [p[0], p[1]]) } });
     }
     (map.getSource("route") as GeoJSONSource).setData(fc(routeFeatures));
+    (map.getSource("access") as GeoJSONSource).setData(
+      fc(state.access.map((l) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: l.map((p) => [p[0], p[1]]) } }))),
+    );
     (map.getSource("stage-ends") as GeoJSONSource).setData(
       fc(state.stages.map((s, i) => ({
         type: "Feature",
@@ -416,6 +425,7 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
     onWaypointClick(cb) { wpClickCb = cb; },
     onRouteDrag(cb) { routeDragCb = cb; },
     setCycleRoutes(on) { state.cycle = on; applyCycle(); },
+    setAccess(lines) { state.access = lines; redraw(); },
     setStages(stages, hl) { state.stages = stages; state.highlight = hl; redraw(); },
     setPois(pois, visible) {
       state.pois = pois; state.visible = visible;
