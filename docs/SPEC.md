@@ -16,7 +16,7 @@ Navigation Abbiegung für Abbiegung übernimmt OsmAnd oder Organic Maps.
 | P1 | **Regionen-Vergleich**: Karte Schweden mit Regionen (Län bzw. bekannte Radrouten wie Kattegattleden, Sydostleden, Banvallsleden). Pro Region: Anzahl Badestellen, Vindskydd, Campingplätze, STF-Häuser, Bahnhöfe mit Rad-Mitnahme je 100 km Route, typischer Juli-Wind | Ja |
 | P2 | **Route erstellen**: Start und Ziel antippen, Zwischenpunkte setzen, Fahrrad-Routing über BRouter (Profil "Trekking", Familien-tauglich: Radwege und ruhige Straßen bevorzugt) | Ja |
 | P3 | **GPX importieren** (z.B. aus Komoot) als Alternative zu P2 | Ja |
-| P4 | **Etappenplaner**: Route in Tagesetappen teilen. Standard 30 bis 50 km, Ziel ca. 40 km, Ruhetag alle 4 bis 5 Tage, 21 Tage gesamt. Jede Etappe endet an einem Schlafplatz-Kandidaten (Vindskydd, Camping, STF). Mittagspause-Vorschlag an einer Badestelle nach ca. 55 % der Etappe | Ja |
+| P4 | **Etappenplaner**: Route in Tagesetappen teilen. Standard 30 bis 50 km, Ziel ca. 40 km, Ruhetag alle 4 bis 5 Tage, Reisezeitraum per Start- und Enddatum (17.7. bis 6.8.2027, 21 Tage); reicht die Zeit nicht, plant die App längere Etappen bis „km/Tag höchstens“. Jede Etappe endet an einem Schlafplatz-Kandidaten (Vindskydd, Camping, STF). Mittagspause-Vorschlag an einer Badestelle nach ca. 55 % der Etappe | Ja |
 | P5 | **Etappe von Hand verschieben**: Etappenende auf einen anderen Schlafplatz ziehen, Rest wird neu verteilt | Ja |
 | P6 | **Höhenprofil** pro Etappe, Warnung bei mehr als 400 Höhenmetern am Tag | Ja |
 | P7 | **Plan teilen**: Plan als Datei exportieren und auf anderen Handys importieren (Teilen-Menü, z.B. per Messenger) | Ja |
