@@ -51,7 +51,7 @@ export const CAT_INFO: Record<Cat, { label: string; icon: string; color: string;
 };
 
 export const EXTRA_LABELS: Record<string, string> = {
-  oh: "Öffnungszeiten", web: "Webseite", tel: "Telefon", op: "Betreiber", fee: "Gebühr",
+  oh: "Öffnungszeiten", web: "Webseite", tel: "Telefon", em: "E-Mail", book: "Online buchen", op: "Betreiber", fee: "Gebühr",
   dw: "Trinkwasser", wc: "Toiletten", sh: "Dusche", wm: "Waschmaschine", res: "Reservierung",
   tent: "Zelte", cap: "Kapazität", fire: "Feuerstelle", bike: "Fahrrad", rs: "Rollstuhl",
   desc: "Beschreibung", acc: "Zugang", chk: "Zuletzt in OSM geprüft", typ: "Art (OSM)", ts: "Zuletzt in OSM bearbeitet",
