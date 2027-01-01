@@ -4,11 +4,12 @@ import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Geolocation } from "@capacitor/geolocation";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Share } from "@capacitor/share";
-import { bboxOf, climb, cumulativeKm, haversineKm, indexAtKm, projectOnLine, type LonLat } from "./geo";
+import { bboxOf, climb, cumulativeKm, haversineKm, indexAtKm, pointAtKm, projectOnLine, type LonLat } from "./geo";
 import { CAT_INFO, EXTRA_LABELS, loadCamp, loadPois, poisAlongRoute, tentInfo, type Cat, type Poi, type PoiIndex, type RoutePoi } from "./pois";
+import { accessText, badAccess, isUnreachable, stageTrack, trimAccess, type Access } from "./access";
 import { BOOKABLE, contactHtml, contactInline } from "./booking";
 import { budgetFor, rankSleep, sleepExtra, waterLabel, type Candidate } from "./sleep";
-import { alternativesNear, planStages, toDayPlan, type DayPlan, type Stage } from "./stages";
+import { alternativesNear, inReach, planStages, toDayPlan, type DayPlan, type Stage } from "./stages";
 import { brouterRoute, parseGpx, PROFILE_INFO, toGpx, type RouteProfile } from "./route";
 import { appendPoint, assemble, fromPlan, insertPoint, markRoutedDirty, movePoint, pendingLegs, removePoint, type Editable } from "./legs";
 import { feasibleKm, headwind, smhiFireRisk, smhiForecast, windDirName, type WeatherHour } from "./weather";
@@ -20,7 +21,7 @@ import {
   exportPlanFile, importPlanFile, loadChecks, loadCustomItems, loadPeople, loadPlan, saveChecks, saveCustomItems,
   savePeople, savePlan, type Person, type TourPlan,
 } from "./plan";
-import { load, save } from "./store";
+import { load, save, saveQuiet } from "./store";
 import { connect, disconnect, getState, initSync, loadConfig, makeSyncCode, normalizeRepo, parseSyncCode, syncNow, type Conflict, type SyncConfig } from "./sync";
 import { PACKLISTE, VOR_DER_TOUR, type CheckGroup } from "./content/checklists";
 import { buildSummary, summaryOutdated } from "./summary";
@@ -62,6 +63,9 @@ const S = {
   layersOpen: false,
   gps: "wartet" as "wartet" | "ok" | "verweigert" | "fehler",
   routing: "",
+  /** Berechnete Zufahrten zu Schlafplätzen (Schlüssel: accessKey) */
+  access: {} as Record<string, Access>,
+  accessBusy: false,
   /** Test-Modus: Position, Uhrzeit und gefahrene km von Hand setzen */
   fake: { on: false, picking: false, time: "14:00", km: 20 },
 };
@@ -231,8 +235,9 @@ function recompute() {
   if (line.length > 1 && S.index) {
     S.cum = cumulativeKm(line);
     S.routePois = poisAlongRoute(S.index, line, 3, S.cum);
-    S.stages = planStages(line, S.cum, S.routePois, S.plan.settings, S.plan.pinned, sleepExtra(S.index));
-    S.days = toDayPlan(S.stages, S.plan.settings.restAfter);
+    S.days = toDayPlan(planStages(line, S.cum, S.routePois, S.plan.settings, S.plan.pinned, sleepExtra(S.index), avoidIds()), S.plan.settings.restAfter);
+    // Etappen mit Kalendertag (inkl. Ruhetage), damit „Tag 10“ überall dieselbe Etappe meint
+    S.stages = S.days.filter((d) => d.stage).map((d) => d.stage!);
   } else {
     S.cum = [];
     S.routePois = [];
@@ -240,6 +245,104 @@ function recompute() {
     S.days = [];
   }
   updateMap();
+  scheduleAccess();
+}
+
+// ---------- Zufahrt zum Schlafplatz ----------
+const accessKey = (p: Poi) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+
+/** Gespeicherte Zufahrt; nur gültig, wenn sie noch an der aktuellen Route beginnt. */
+function accessOf(p: Poi | null | undefined): Access | undefined {
+  const a = p ? S.access[accessKey(p)] : undefined;
+  if (!a || S.plan.line.length < 2) return undefined;
+  if (!a.ok) return a;
+  const pr = projectOnLine(a.line[0], S.plan.line, S.cum);
+  return pr.offKm < 0.06 ? { ...a, leaveKm: Math.abs(pr.alongKm - a.leaveKm) < 0.3 ? a.leaveKm : pr.alongKm } : undefined;
+}
+
+/** Zeltplatz-Kandidaten, zu denen kein brauchbarer Weg führt. */
+function avoidIds(): Set<number> {
+  const out = new Set<number>();
+  for (const r of S.routePois) {
+    if (r.poi.cat !== "zeltplatz") continue;
+    const a = accessOf(r.poi);
+    if (a && badAccess(r.poi, a)) out.add(r.poi.id);
+  }
+  return out;
+}
+
+let accessTimer = 0, accessRun = 0, accessRetries = 0;
+function scheduleAccess() {
+  clearTimeout(accessTimer);
+  accessRun++;
+  S.accessBusy = false;
+  accessTimer = window.setTimeout(loadAccess, 1200);
+}
+
+/** Fragt für jeden Schlafplatz den fahrbaren Weg ab; Wildplätze ohne Weg fliegen raus und die Etappen werden neu verteilt. */
+async function loadAccess() {
+  if (!S.online || S.routing) return;
+  const todo = S.stages.filter((s) => s.end && !accessOf(s.end));
+  if (!todo.length) return;
+  const run = ++accessRun;
+  const { line } = S.plan, cum = S.cum;
+  S.accessBusy = true;
+  for (const s of todo) {
+    const spot: LonLat = [s.end!.lon, s.end!.lat];
+    let a: Access | null = null, stop = false;
+    try {
+      const at = pointAtKm(line, cum, s.toKm);
+      a = trimAccess(await brouterRoute([[at[0], at[1]], spot], S.plan.profile ?? "familie"), spot, line, cum, s.toKm);
+    } catch (e) {
+      const msg = (e as Error).message;
+      console.log(`[zufahrt] Tag ${s.day}: ${msg}`);
+      if (isUnreachable(msg)) a = { ok: false, leaveKm: s.toKm, km: 0, walkM: 0, line: [] };
+      else stop = true; // Netz weg oder Server gesperrt: später erneut
+    }
+    if (run !== accessRun) return;
+    if (stop) {
+      if (accessRetries++ < 5) accessTimer = window.setTimeout(loadAccess, 120_000 * accessRetries);
+      break;
+    }
+    accessRetries = 0;
+    S.access[accessKey(s.end!)] = a!;
+    // Der öffentliche Router sperrt bei zu vielen schnellen Anfragen
+    await new Promise((r) => setTimeout(r, 1000));
+    if (run !== accessRun) return;
+  }
+  S.accessBusy = false;
+  const keys = Object.keys(S.access);
+  for (const k of keys.slice(0, Math.max(0, keys.length - 300))) delete S.access[k];
+  await saveQuiet("access", S.access).catch((e) => console.log(`[zufahrt] ${(e as Error).message}`));
+  if (run !== accessRun) return;
+  const pins = new Set(S.plan.pinned);
+  if (S.stages.some((s) => { const a = accessOf(s.end); return s.end && a && badAccess(s.end, a) && !pins.has(s.end.id); })) recompute();
+  else updateMap();
+  if ((S.tab === "planen" || S.tab === "unterwegs") && !panel().contains(document.activeElement)) render();
+}
+
+function accessHtml(s: Stage): string {
+  if (!s.end) return "";
+  const a = accessOf(s.end);
+  if (!a) return `<div class="muted" style="font-size:13px;padding-left:22px">↪ Zufahrt noch nicht berechnet${S.online ? " (läuft, dauert kurz)" : " (braucht Internet)"}</div>`;
+  const txt = accessText(a, [s.end.lon, s.end.lat], S.plan.line, S.cum, prevLeaveKm(s));
+  return `<div class="${a.ok ? "muted" : "warn"}" style="font-size:13px;padding-left:22px">↪ ${esc(txt)}</div>`;
+}
+
+const prevStage = (s: Stage): Stage | null => S.stages[S.stages.findIndex((x) => x.day === s.day) - 1] ?? null;
+function prevLeaveKm(s: Stage): number {
+  const a = accessOf(prevStage(s)?.end);
+  return a?.ok ? a.leaveKm : s.fromKm;
+}
+
+/** Etappe als GPX: vom letzten Schlafplatz über die Route bis an den neuen, mit Wegpunkten für Abzweig und Platz. */
+function exportStage(s: Stage) {
+  const prev = prevStage(s), acc = accessOf(s.end);
+  const pts = stageTrack(S.plan.line, S.cum, s, prev?.end ? { end: prev.end, acc: accessOf(prev.end) } : null, acc);
+  const wpts: { name: string; p: LonLat }[] = [];
+  if (acc?.ok && acc.km >= 0.03) wpts.push({ name: "Abzweig zum Schlafplatz", p: acc.line[0] });
+  if (s.end) wpts.push({ name: `Schlafplatz Tag ${s.day}: ${poiName(s.end)}`, p: [s.end.lon, s.end.lat] });
+  return shareFile(`etappe-tag-${s.day}.gpx`, toGpx(`Tag ${s.day}: ${s.end ? poiName(s.end) : "Ziel"}`, pts, wpts), "application/gpx+xml", "Etappe öffnen mit …");
 }
 
 /** Auf „Unterwegs“ zeigt die Karte dieselben Kategorien wie „Was kommt als Nächstes“, sonst die Kartenebenen. */
@@ -251,7 +354,11 @@ function updateMap() {
   if (!mv) return;
   mv.setRoute(S.plan.line);
   mv.setWaypoints(S.tab === "planen" ? S.plan.waypoints : [], S.tab === "planen");
-  mv.setStages(S.days.filter((d) => d.stage).map((d) => d.stage!));
+  mv.setStages(S.stages);
+  mv.setAccess(S.stages.flatMap((s) => {
+    const a = accessOf(s.end);
+    return s.end && a?.ok ? [[...a.line, [s.end.lon, s.end.lat] as LonLat]] : [];
+  }));
   const pois = S.plan.line.length > 1 && !S.showAllPois ? S.routePois.map((r) => r.poi) : S.index?.all ?? [];
   mv.setPois(pois, mapCats());
   mv.setPosition(S.pos);
@@ -530,11 +637,14 @@ function dayCard(d: DayPlan): string {
     <div class="row between"><b>Tag ${s.day} <span class="muted">${date}</span></b><b>${km(s.km)}</b></div>
     <div class="muted">↗ ${s.up} Hm ↘ ${s.down} Hm · km ${Math.round(s.fromKm)}–${Math.round(s.toKm)}</div>
     <div>🌙 ${s.end ? `${CAT_INFO[s.end.cat].icon} ${esc(poiName(s.end))}${s.endOffKm > 0.3 ? ` <span class="muted">(${km(s.endOffKm, 1)} abseits)</span>` : ""}${waterLabel(s.end, S.index) ? ` <span class="muted">· 💧 ${esc(waterLabel(s.end, S.index))}</span>` : ""}` : "Ziel"}</div>
+    ${accessHtml(s)}
     ${s.end && BOOKABLE.has(s.end.cat) ? `<div style="font-size:13px;padding-left:22px">${contactInline(s.end, esc)}</div>` : ""}
     ${s.lunch ? `<div>🍽️ Mittag: 🏊 ${esc(poiName(s.lunch))}</div>` : ""}
     ${elevationSvg(s)}
     ${s.warnings.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join("")}
     <div class="row" style="margin-top:6px"><button class="btn small secondary" data-zoom="${s.day}">Zeigen</button>
+    ${accessOf(s.end)?.ok ? `<button class="btn small secondary" data-access="${s.day}">Zufahrt zeigen</button>` : ""}
+    <button class="btn small secondary" data-gpx="${s.day}">Navi (GPX)</button>
     ${s.end ? `<button class="btn small secondary" data-move="${s.day}">Schlafplatz ändern</button>` : ""}</div>
   </div>`;
 }
@@ -617,6 +727,15 @@ function bindPlanen() {
       const s = S.stages.find((x) => x.day === Number(b.dataset.zoom))!;
       zoomStage(s);
     }),
+  );
+  panel().querySelectorAll<HTMLElement>("[data-access]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const s = S.stages.find((x) => x.day === Number(b.dataset.access)), a = accessOf(s?.end);
+      if (s?.end && a?.ok) mv.fit(bboxOf([...a.line, [s.end.lon, s.end.lat]]));
+    }),
+  );
+  panel().querySelectorAll<HTMLElement>("[data-gpx]").forEach((b) =>
+    b.addEventListener("click", () => exportStage(S.stages.find((x) => x.day === Number(b.dataset.gpx))!)),
   );
   panel().querySelectorAll<HTMLElement>("[data-move]").forEach((b) =>
     b.addEventListener("click", () => moveStageEnd(Number(b.dataset.move))),
@@ -741,6 +860,7 @@ function renderUnterwegs(): string {
     const rest = Math.max(0, stage.toKm - along);
     html += `<div class="card"><div class="row between"><b>Heute: Tag ${stage.day}</b><span>${km(rest, 1)} bis zum Ziel</span></div>
       <div>🌙 ${stage.end ? esc(poiName(stage.end)) : "Ziel"} · ↗ ${stage.up} Hm</div>
+      ${accessHtml(stage)}
       ${stage.lunch ? `<div>🍽️ Mittag: ${esc(poiName(stage.lunch))}</div>` : ""}
       <div id="weatherBox">${weatherHtml(stage, along)}</div>
       <div class="row" style="margin-top:8px"><button class="btn" id="osmand">In OsmAnd/Organic Maps öffnen</button>
@@ -778,7 +898,7 @@ function sleepSuggestHtml(cur: { along: number; off: number } | null, along: num
   if (onRoute) {
     const i0 = indexAtKm(S.cum, along);
     for (const r of S.routePois) {
-      if (!SLEEP_CATS.has(r.poi.cat) || r.alongKm <= along || r.offKm > S.plan.settings.sleepCorridorKm) continue;
+      if (!SLEEP_CATS.has(r.poi.cat) || r.alongKm <= along || !inReach(r.poi, r.offKm, S.plan.settings.sleepCorridorKm)) continue;
       cands.push({ poi: r.poi, distKm: r.alongKm - along + r.offKm, up: climb(S.plan.line, i0, indexAtKm(S.cum, r.alongKm)).up, offKm: r.offKm });
     }
   } else if (S.index) {
@@ -926,13 +1046,7 @@ function bindUnterwegs() {
   $("#fakeKm")?.addEventListener("change", (ev) => { S.fake.km = Math.max(0, Number((ev.target as HTMLInputElement).value) || 0); render(); });
   $("#osmand")?.addEventListener("click", () => {
     const s = todayStage();
-    if (!s) return;
-    const i0 = Math.max(0, S.cum.findIndex((c) => c >= s.fromKm));
-    let i1 = S.cum.findIndex((c) => c >= s.toKm);
-    if (i1 < 0) i1 = S.cum.length - 1;
-    const pts = S.plan.line.slice(i0, i1 + 1);
-    if (s.end) pts.push([s.end.lon, s.end.lat]);
-    shareFile(`etappe-tag-${s.day}.gpx`, toGpx(`Tag ${s.day}: ${s.end ? poiName(s.end) : "Ziel"}`, pts), "application/gpx+xml", "Etappe öffnen mit …");
+    if (s) exportStage(s);
   });
   $("#doneStage")?.addEventListener("click", async () => {
     const s = todayStage();
@@ -1577,6 +1691,7 @@ async function init() {
   S.custom = await loadCustomItems();
   S.people = await loadPeople();
   S.mapSource = await load("mapSource", "auto");
+  S.access = (await load<Record<string, Access> | null>("access", null)) ?? {};
   S.esriKey = await load("esriKey", "");
   S.eigRadius = await load("eignungRadius", 500);
   const wantSat = await load("sat", false);
@@ -1621,7 +1736,7 @@ async function init() {
   await chooseMapStyle();
   if (wantSat) await setSat(true);
   if (S.cycle) mv.setCycleRoutes(true);
-  window.addEventListener("online", async () => { S.online = await isOnline(); chooseMapStyle(); refreshWeather(); render(); });
+  window.addEventListener("online", async () => { S.online = await isOnline(); accessRetries = 0; scheduleAccess(); chooseMapStyle(); refreshWeather(); render(); });
   window.addEventListener("offline", () => { S.online = false; chooseMapStyle(); render(); });
 
   try {

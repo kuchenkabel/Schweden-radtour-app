@@ -56,6 +56,25 @@ export interface DayPlan {
 
 import { SLEEP_PENALTY } from "./sleep";
 
+/** Wildplätze weiter weg von der Route werden nicht eingeplant (niemand weist den Weg dorthin). */
+export const MAX_WILD_OFF_KM = 1;
+
+/** Kommt der Schlafplatz bei diesem Abstand zur Route in Frage? */
+export const inReach = (p: Poi, offKm: number, corridorKm: number) =>
+  offKm <= (p.cat === "zeltplatz" ? Math.min(corridorKm, MAX_WILD_OFF_KM) : corridorKm);
+
+/** Zuschlag für den Abstand zur Route: nur für Plätze im Wald, am strengsten für Wildplätze. */
+export function offPenalty(p: Poi, offKm: number): number {
+  const over = Math.max(0, offKm - 0.3);
+  if (p.cat === "zeltplatz") return 2 + over * 8 + Math.max(0, (Number(p.x?.ac) || 0) - 100) / 100;
+  // Campingplätze, Hostels: Straße und Schilder vorhanden, der Umweg zählt schon in den km
+  return p.cat === "vindskydd" || p.cat === "lager" || p.cat === "huette" ? over * 3 : 0;
+}
+
+/** Plätze für einen Ruhetag (Dusche, Waschmaschine) und Zuschlag, wenn der Ruhetag woanders läge. */
+const REST_OK = new Set<string>(["camping", "stf", "hostel", "huette"]);
+const REST_WILD_COST = 12;
+
 interface Node { km: number; poi: Poi | null; off: number }
 
 /**
@@ -71,12 +90,15 @@ export function planStages(
   pinned: number[] = [],
   /** Zusätzlicher Zuschlag je Schlafplatz (z. B. Wassernähe), kleiner = besser */
   extra: (p: Poi) => number = () => 0,
+  /** Plätze ohne brauchbare Zufahrt (gepinnte bleiben) */
+  avoid: Set<number> = new Set(),
 ): Stage[] {
   const total = cum[cum.length - 1];
   if (!(total > 0)) return [];
   const pinnedIds = new Set(pinned);
   const sleepers = routePois.filter(
-    (r) => (isSleepSpot(r.poi) || pinnedIds.has(r.poi.id)) && r.offKm <= settings.sleepCorridorKm && r.alongKm > 1 && r.alongKm < total - 1,
+    (r) => (pinnedIds.has(r.poi.id) ? r.offKm <= settings.sleepCorridorKm
+      : isSleepSpot(r.poi) && !avoid.has(r.poi.id) && inReach(r.poi, r.offKm, settings.sleepCorridorKm)) && r.alongKm > 1 && r.alongKm < total - 1,
   );
   const nodes: Node[] = [{ km: 0, poi: null, off: 0 }];
   for (const r of sleepers) nodes.push({ km: r.alongKm, poi: r.poi, off: r.offKm });
@@ -104,40 +126,49 @@ export function planStages(
     if (eff > S.maxKm) c += ((eff - S.maxKm) / 2) ** 2 * 10;
     const isLast = b.poi === null;
     if (eff < S.minKm && !isLast) c += ((S.minKm - eff) / 3) ** 2 * 4;
-    if (b.poi) c += (SLEEP_PENALTY[b.poi.cat] ?? 5) + (b.poi.cat === "vindskydd" && !b.poi.x?.ver ? 1.5 : 0) + extra(b.poi);
+    if (b.poi) c += (SLEEP_PENALTY[b.poi.cat] ?? 5) + (b.poi.cat === "vindskydd" && !b.poi.x?.ver ? 1.5 : 0) + extra(b.poi) + offPenalty(b.poi, b.off);
     c += 4; // Grundkosten pro Tag: weniger Etappen bevorzugt, wenn sonst gleich
     return c;
   };
 
-  // DP mit Fenster: nur Kanten bis maxKm * 1.6, damit O(n * k)
+  // DP mit Fenster: nur Kanten bis maxKm * 1.6, damit O(n * k). Zustand je Knoten: Fahrtage seit dem
+  // letzten Ruhetag, damit der Ruhetag auf einen Platz mit Dusche fällt und nicht in den Wald.
   const n = nodes.length;
-  const best = new Float64Array(n).fill(Infinity);
-  const prev = new Int32Array(n).fill(-1);
+  const R = S.restAfter > 0 ? S.restAfter : 1;
+  const best = new Float64Array(n * R).fill(Infinity);
+  const prev = new Int32Array(n * R).fill(-1);
   best[0] = 0;
+  const relax = (i: number, j: number, extraCost: number) => {
+    const base = edgeCost(nodes[i], nodes[j]) + extraCost;
+    for (let r = 0; r < R; r++) {
+      if (best[i * R + r] === Infinity) continue;
+      const restNext = S.restAfter > 0 && r + 1 === R && nodes[j].poi;
+      const c = best[i * R + r] + base + (restNext && !REST_OK.has(nodes[j].poi!.cat) ? REST_WILD_COST : 0);
+      const to = j * R + ((r + 1) % R);
+      if (c < best[to]) { best[to] = c; prev[to] = i * R + r; }
+    }
+  };
+  const reached = (i: number) => { for (let r = 0; r < R; r++) if (best[i * R + r] < Infinity) return true; return false; };
   const window = S.maxKm * 1.6;
   for (let j = 1; j < n; j++) {
     for (let i = j - 1; i >= 0; i--) {
       if (nodes[j].km - nodes[i].km > window) break;
-      if (best[i] === Infinity) continue;
+      relax(i, j, 0);
       // Kein gepinnter Knoten darf übersprungen werden
-      let skipsPinned = false;
-      for (let k = i + 1; k < j; k++) if (isPinned(nodes[k])) { skipsPinned = true; break; }
-      if (skipsPinned) continue;
-      const c = best[i] + edgeCost(nodes[i], nodes[j]);
-      if (c < best[j]) { best[j] = c; prev[j] = i; }
+      if (isPinned(nodes[i])) break;
     }
     // Lücke ohne Schlafplatz im Fenster: notfalls direkt von der nächsten erreichbaren Stelle
-    if (best[j] === Infinity) {
-      for (let i = j - 1; i >= 0; i--) {
-        if (best[i] < Infinity) { best[j] = best[i] + edgeCost(nodes[i], nodes[j]) + 100; prev[j] = i; break; }
-      }
+    if (!reached(j)) {
+      for (let i = j - 1; i >= 0; i--) if (reached(i)) { relax(i, j, 100); break; }
     }
   }
 
   const path: number[] = [];
-  for (let j = n - 1; j >= 0; j = prev[j]) {
-    path.push(j);
-    if (j === 0) break;
+  let at = (n - 1) * R;
+  for (let r = 1; r < R; r++) if (best[(n - 1) * R + r] < best[at]) at = (n - 1) * R + r;
+  for (; at >= 0; at = prev[at]) {
+    path.push(Math.floor(at / R));
+    if (at < R) break;
   }
   path.reverse();
 
@@ -177,7 +208,6 @@ export function planStages(
 
 /** Fügt Ruhetage ein und nummeriert die Tage. */
 export function toDayPlan(stages: Stage[], restAfter: number): DayPlan[] {
-  const REST_OK = new Set(["camping", "stf", "hostel", "huette"]);
   const out: DayPlan[] = [];
   let day = 1, ridden = 0;
   stages.forEach((stage, i) => {
@@ -201,6 +231,6 @@ export function toDayPlan(stages: Stage[], restAfter: number): DayPlan[] {
 /** Alternative Schlafplätze rund um ein Etappenende (für manuelles Verschieben). */
 export function alternativesNear(routePois: RoutePoi[], km: number, rangeKm = 12, corridorKm = 3): RoutePoi[] {
   return routePois
-    .filter((r) => isSleepSpot(r.poi) && r.offKm <= corridorKm && Math.abs(r.alongKm - km) <= rangeKm)
+    .filter((r) => isSleepSpot(r.poi) && inReach(r.poi, r.offKm, corridorKm) && Math.abs(r.alongKm - km) <= rangeKm)
     .sort((a, b) => Math.abs(a.alongKm - km) - Math.abs(b.alongKm - km));
 }
