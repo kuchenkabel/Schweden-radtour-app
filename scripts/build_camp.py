@@ -67,11 +67,18 @@ FAR = 9999
 
 # NMD-Klassen
 FOREST_FIRM = {111: 1.0, 113: 0.85, 114: 0.8, 115: 0.75, 116: 0.7, 117: 0.7, 112: 0.55}
-OPEN_VEG = 42
-OPEN_VEG_Q = 0.5
-MEADOW_Q = 0.4      # Wiese (OSM landuse=meadow): nur wenn gemäht und ungenutzt, App warnt
+# Offenes Land: Basiskarte v2 hat vierstellige Codes (4231/4232 Gras trocken/frisch, 4221/4222 Heide),
+# ältere Ausgaben nur 42. Feuchte Varianten (42x3) zählen als nass.
+GRASS = [423, 4231, 4232]
+HEATH = [42, 422, 4221, 4222]
+OPEN_VEG = GRASS + HEATH
+GRASS_Q = 1.0       # Wunsch der Familie: Wiesen vor Wald
+HEATH_Q = 0.6
+GRASS_CODE = 201    # Untergrund-Code der Kandidatenpunkte für offenes Gras
+MAX_OPEN_ACCESS = 150  # zweiter Punkt je km²: offene Stelle dicht am Weg
+MEADOW_Q = 0.7      # Wiese (OSM landuse=meadow): nur wenn gemäht und ungenutzt, App warnt
 MEADOW_CODE = 200   # Untergrund-Code der Kandidatenpunkte für Wiesen
-WET = [2, 121, 122, 123, 124, 125, 126, 127, 128]
+WET = [2, 23, 200, *range(211, 219), *range(221, 229), *range(121, 129), 4213, 4223, 4233]
 ARABLE = [3]
 BUILDING = [51]
 ROADLIKE = [52, 53, 54]
@@ -195,7 +202,7 @@ def encode_codes(nmd, d_house, slope, d_acc, d_road, d_path, d_water, wet_bad, d
     g[nmd == 111] = 1
     g[np.isin(nmd, [112, 113, 114])] = 2
     g[np.isin(nmd, [115, 116, 117])] = 3
-    g[nmd == OPEN_VEG] = 4
+    g[np.isin(nmd, OPEN_VEG)] = 4
     g[np.isin(nmd, WET)] = 5
     g[np.isin(nmd, ARABLE)] = 5
     g[meadow] = 6
@@ -293,7 +300,7 @@ def process_tile(origin):
     excl = raster_of(trees, "exclude", bounds, (H, W), tr)
     res = raster_of(trees, "reserve", bounds, (H, W), tr)
     # Wiese laut OSM auf offenem Land (NMD zählt Heuwiesen oft als Acker)
-    meadow = raster_of(trees, "meadow", bounds, (H, W), tr) & np.isin(nmd, [OPEN_VEG] + ARABLE)
+    meadow = raster_of(trees, "meadow", bounds, (H, W), tr) & np.isin(nmd, OPEN_VEG + ARABLE)
 
     d_house = dist(np.isin(nmd, BUILDING))
     water_m = np.isin(nmd, WATER)
@@ -326,7 +333,8 @@ def process_tile(origin):
     ground_q = np.zeros(nmd.shape, np.float32)
     for code, q in FOREST_FIRM.items():
         ground_q[nmd == code] = q
-    ground_q[nmd == OPEN_VEG] = OPEN_VEG_Q
+    ground_q[np.isin(nmd, GRASS)] = GRASS_Q
+    ground_q[np.isin(nmd, HEATH)] = HEATH_Q
     ground_q[meadow] = MEADOW_Q
 
     cand = ((ground_q > 0) & ~excl
@@ -354,18 +362,25 @@ def process_tile(origin):
                path=d_path, major=d_major, water=d_water, wet=d_wet, stream=d_stream, above=above,
                hollow=hollow, wet_bad=wet_bad, arable=d_arable, excl=excl, cand=cand, score=score))
 
-    sc = score[b:-b, b:-b]
+    # Je km² der beste Punkt und zusätzlich die beste offene Stelle (Wiese/Gras/Heide) dicht am Weg
+    is_open = meadow | np.isin(nmd, OPEN_VEG)
+    score_open = np.where(is_open & (d_acc <= MAX_OPEN_ACCESS), score, -1)
     n = TILE // CELL
     k = CELL // int(RES)
-    blocks = sc.reshape(n, k, n, k).transpose(0, 2, 1, 3).reshape(n, n, k * k)
-    best = blocks.argmax(axis=2)
-    best_val = np.take_along_axis(blocks, best[..., None], axis=2)[..., 0]
+
+    def best_of(field):
+        blocks = field[b:-b, b:-b].reshape(n, k, n, k).transpose(0, 2, 1, 3).reshape(n, n, k * k)
+        ix = blocks.argmax(axis=2)
+        return ix, np.take_along_axis(blocks, ix[..., None], axis=2)[..., 0]
+
+    best_all, val_all = best_of(score)
+    best_open, val_open = best_of(score_open)
     to4326 = G["to4326"]
     out = []
     for i in range(n):
         for j in range(n):
-            v = best_val[i, j]
-            if v < MIN_SCORE:
+          for kind, best, v in (("", best_all, val_all[i, j]), (":o", best_open, val_open[i, j])):
+            if v < MIN_SCORE or (kind and best[i, j] == best_all[i, j]):
                 continue
             r = b + i * k + best[i, j] // k
             c = b + j * k + best[i, j] % k
@@ -374,10 +389,10 @@ def process_tile(origin):
             lon, lat = to4326.transform(x, y)
             dw = int(d_water[r, c])
             out.append([
-                f"{int(x // CELL)}:{int(y // CELL)}",
+                f"{int(x // CELL)}:{int(y // CELL)}{kind}",
                 round(lat * 1e5), round(lon * 1e5), int(round(v)),
                 int(min(d_house[r, c], FAR)), int(round(slope[r, c] * 10)),
-                dw if dw <= 2000 else FAR, int(d_acc[r, c]), MEADOW_CODE if meadow[r, c] else int(nmd[r, c]), int(res[r, c]),
+                dw if dw <= 2000 else FAR, int(d_acc[r, c]), MEADOW_CODE if meadow[r, c] else GRASS_CODE if nmd[r, c] in GRASS else 42 if nmd[r, c] in HEATH else int(nmd[r, c]), int(res[r, c]),
                 int(round(min(above[r, c], 99))), int(min(d_wet[r, c], d_stream[r, c], FAR)),
             ])
     return out, samples
@@ -414,6 +429,15 @@ def cmd_region(a):
     x1 = int(-(-max(xs) // TILE) * TILE)
     y1 = int(-(-max(ys) // TILE) * TILE)
     print(f"Region {a.bbox}: SWEREF {x0},{y0} - {x1},{y1}", file=sys.stderr)
+    with rasterio.open(a.nmd) as src:  # Kontrolle: kennt das Skript alle vorkommenden Klassen?
+        win = from_bounds(x0, y0, x1, y1, transform=src.transform)
+        v, cnt = np.unique(src.read(1, window=win, out_shape=(2000, 2000), boundless=True, fill_value=0,
+                                    resampling=Resampling.nearest), return_counts=True)
+    known = set([0, 118, 41, 411, 412, 413, 43, 421, 4211, 4212] + WET + OPEN_VEG + ARABLE + BUILDING + ROADLIKE + WATER) | set(FOREST_FIRM)
+    print("  NMD-Klassen (%):", {int(c): round(float(100 * m / cnt.sum()), 2) for c, m in zip(v, cnt)}, file=sys.stderr)
+    unknown = [int(c) for c in v if int(c) not in known]
+    if unknown:
+        print(f"::warning::Unbekannte NMD-Klassen: {unknown}", file=sys.stderr)
     osm = load_osm(a.osm, (x0 - BUF, y0 - BUF, x1 + BUF, y1 + BUF))
     origins = [(x, y) for x in range(x0, x1, TILE) for y in range(y0, y1, TILE)]
     print(f"  {len(origins)} Kacheln", file=sys.stderr)
@@ -447,7 +471,10 @@ def cmd_region(a):
     pts = [p for p in pts if s <= p[1] / 1e5 <= n and w <= p[2] / 1e5 <= e]
     with open(a.out, "w") as f:
         json.dump(pts, f, separators=(",", ":"))
-    print(f"  {len(pts)} Kandidaten", file=sys.stderr)
+    kinds = {}
+    for p in pts:
+        kinds[p[8]] = kinds.get(p[8], 0) + 1
+    print(f"  {len(pts)} Kandidaten, Untergrund {kinds}", file=sys.stderr)
     if grid is not None:
         write_grid(a.grid, grid, *grid_def)
         import os

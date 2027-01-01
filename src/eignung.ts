@@ -66,6 +66,8 @@ export const GROUND = ["Wasser/keine Daten", "Kiefernwald", "Nadel-/Mischwald", 
 export const MEADOW = 6;
 export const RESERVE_HINT = "⚠️ Schutzgebiet (Nationalpark, Naturreservat oder Natura 2000): Zelten ist dort oft eingeschränkt oder verboten – Schilder und Vorschriften des Gebiets prüfen";
 export const MEADOW_HINT = "⚠️ Wiese: nur wenn gemäht und ungenutzt (kein Zaun, keine Heuballen), im Zweifel beim Hof fragen";
+/** Offenes Gras laut Landbedeckungskarte: kann eine Weide sein, das zeigt die Karte nicht. */
+export const GRASS_HINT = "Offene Wiese: nicht in umzäunten Weiden, bei Tieren oder in hohem Futtergras zelten";
 export const HOUSE_RANGE = ["< 50 m", "50–100 m", "100–150 m", "150–200 m", "200–300 m", "300–500 m", "500–1000 m", "> 1 km"];
 export const SLOPE_RANGE = ["< 3°", "3–6°", "6–10°", "> 10°"];
 export const WAY_RANGE = ["zu nah (Pfad < 10 m, Straße < 25 m)", "bis 120 m", "120–300 m", "kein Weg < 300 m"];
@@ -101,7 +103,7 @@ export function cellScore(c: Cell): number {
   const house = c.house === 4 ? 0.25 : c.house === 5 ? 0.6 : c.house >= 6 ? 1 : 0;
   const slope = c.slope === 0 ? 1 : c.slope === 1 ? 0.5 : 0;
   const way = c.way === 1 ? 1 : c.way === 2 ? 0.6 : 0;
-  const ground = c.ground === 1 ? 1 : c.ground === 2 ? 0.8 : c.ground === 3 ? 0.75 : c.ground === 4 ? 0.5 : c.ground === MEADOW ? 0.4 : 0;
+  const ground = c.ground === 1 ? 1 : c.ground === 2 ? 0.8 : c.ground === 3 ? 0.75 : c.ground === 4 ? 1 : c.ground === MEADOW ? 0.7 : 0;
   return Math.round(35 * house + 20 * slope + 15 * way + 15 * ground - (c.reserve ? 10 : 0));
 }
 

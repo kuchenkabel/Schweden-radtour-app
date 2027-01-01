@@ -143,6 +143,7 @@ jobs:
               old = json.load(open(oldf)) if os.path.exists(oldf) else []
               nk = {p[0] for p in new}
               gone = [p for p in old if p[0] not in nk]
+              print('  Untergrund offen (Wiese 200, Gras 201, Heide 42):', {c: sum(1 for p in new if p[8] == c) for c in (200, 201, 42)})
               near = sum(1 for p in old if p[6] < 100)
               near_new = sum(1 for p in new if p[6] < 100)
               print(f"{os.path.basename(f)}: vorher {len(old)}, jetzt {len(new)} Kandidaten "

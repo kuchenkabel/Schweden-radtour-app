@@ -8,14 +8,14 @@ import { bboxOf, climb, cumulativeKm, haversineKm, indexAtKm, pointAtKm, project
 import { CAT_INFO, EXTRA_LABELS, loadCamp, loadPois, poisAlongRoute, tentInfo, type Cat, type Poi, type PoiIndex, type RoutePoi } from "./pois";
 import { accessText, badAccess, isUnreachable, stageTrack, trimAccess, type Access } from "./access";
 import { BOOKABLE, contactHtml, contactInline } from "./booking";
-import { budgetFor, rankSleep, sleepExtra, waterLabel, type Candidate } from "./sleep";
+import { budgetFor, rankSleep, shelterNear, sleepExtra, spotNote, waterLabel, type Candidate } from "./sleep";
 import { alternativesNear, inReach, planStages, toDayPlan, type DayPlan, type Stage } from "./stages";
 import { brouterRoute, parseGpx, PROFILE_INFO, toGpx, type RouteProfile } from "./route";
 import { appendPoint, assemble, fromPlan, insertPoint, markRoutedDirty, movePoint, pendingLegs, removePoint, type Editable } from "./legs";
 import { feasibleKm, headwind, smhiFireRisk, smhiForecast, windDirName, type WeatherHour } from "./weather";
 import { compareRegions, REGIONS, type Region } from "./regions";
 import { BLANK_STYLE, createMap, offlineStyle, ONLINE_STYLE, type MapView, type SatOptions } from "./map";
-import { compass, MEADOW, MEADOW_HINT, RESERVE_HINT, loadGrid, loadTestRegions, regionFor, scan, type ScanResult } from "./eignung";
+import { compass, GRASS_HINT, MEADOW, MEADOW_HINT, RESERVE_HINT, loadGrid, loadTestRegions, regionFor, scan, type ScanResult } from "./eignung";
 import { deletePack, downloadPack, isOnline, listPacks, type TilePack } from "./offline";
 import {
   exportPlanFile, importPlanFile, loadChecks, loadCustomItems, loadPeople, loadPlan, saveChecks, saveCustomItems,
@@ -636,7 +636,7 @@ function dayCard(d: DayPlan): string {
   return `<div class="card day ${done ? "done" : ""}" data-day="${s.day}">
     <div class="row between"><b>Tag ${s.day} <span class="muted">${date}</span></b><b>${km(s.km)}</b></div>
     <div class="muted">↗ ${s.up} Hm ↘ ${s.down} Hm · km ${Math.round(s.fromKm)}–${Math.round(s.toKm)}</div>
-    <div>🌙 ${s.end ? `${CAT_INFO[s.end.cat].icon} ${esc(poiName(s.end))}${s.endOffKm > 0.3 ? ` <span class="muted">(${km(s.endOffKm, 1)} abseits)</span>` : ""}${waterLabel(s.end, S.index) ? ` <span class="muted">· 💧 ${esc(waterLabel(s.end, S.index))}</span>` : ""}` : "Ziel"}</div>
+    <div>🌙 ${s.end ? `${CAT_INFO[s.end.cat].icon} ${esc(poiName(s.end))}${s.endOffKm > 0.3 ? ` <span class="muted">(${km(s.endOffKm, 1)} abseits)</span>` : ""}${waterLabel(s.end, S.index) ? ` <span class="muted">· 💧 ${esc(waterLabel(s.end, S.index))}</span>` : ""}${spotNote(s.end, S.index) ? ` <span class="muted">· ${esc(spotNote(s.end, S.index))}</span>` : ""}` : "Ziel"}</div>
     ${accessHtml(s)}
     ${s.end && BOOKABLE.has(s.end.cat) ? `<div style="font-size:13px;padding-left:22px">${contactInline(s.end, esc)}</div>` : ""}
     ${s.lunch ? `<div>🍽️ Mittag: 🏊 ${esc(poiName(s.lunch))}</div>` : ""}
@@ -912,7 +912,7 @@ function sleepSuggestHtml(cur: { along: number; off: number } | null, along: num
       list
         .map(
           (r) => `<div class="list-item click" data-poi="${r.poi.id}"><span class="ico">${CAT_INFO[r.poi.cat].icon}</span>
-          <div class="main"><b>${esc(poiName(r.poi))}</b><div class="muted">${esc(CAT_INFO[r.poi.cat].label)}${r.water ? ` · 💧 ${esc(r.water)}` : ""}${r.up ? ` · ↗ ${r.up} Hm` : ""}${r.offKm > 0.3 ? ` · ${km(r.offKm, 1)} abseits` : ""}${r.note ? ` · ${esc(r.note)}` : ""}</div></div>
+          <div class="main"><b>${esc(poiName(r.poi))}</b><div class="muted">${esc(CAT_INFO[r.poi.cat].label)}${r.water ? ` · 💧 ${esc(r.water)}` : ""}${spotNote(r.poi, S.index) ? ` · ${esc(spotNote(r.poi, S.index))}` : ""}${r.up ? ` · ↗ ${r.up} Hm` : ""}${r.offKm > 0.3 ? ` · ${km(r.offKm, 1)} abseits` : ""}${r.note ? ` · ${esc(r.note)}` : ""}</div></div>
           <span class="dist">${km(r.distKm, 1)}</span></div>`,
         )
         .join("") || `<p class="muted">Kein Schlafplatz in Reichweite gefunden.</p>`
@@ -1103,7 +1103,7 @@ function showPoi(p: Poi) {
   else if (tent === "ja" && p.cat === "camping") camp = `<p>⛺ Zelte erlaubt</p>`;
   if (p.cat === "zeltplatz") {
     const sc = Number(p.x.sc);
-    const wiese = p.x.gr?.startsWith("Wiese");
+    const gras = p.x.gr === "Wiese/offenes Gras", wiese = p.x.gr?.startsWith("Wiese (");
     const [col, txt] = wiese ? ["#f9a825", "Wiese – bedingt"] : sc >= 75 ? ["#2e7d32", "gut"] : sc >= 60 ? ["#f9a825", "brauchbar"] : ["#ef6c00", "mäßig"];
     camp = `<p><b><span style="color:${col}">●</span> ${txt}</b> (Score ${esc(p.x.sc)}/100)</p><ul>
       <li>Untergrund: ${esc(p.x.gr)}</li>
@@ -1112,7 +1112,8 @@ function showPoi(p: Poi) {
       <li>Weg/Zufahrt: ${esc(p.x.ac)} m</li>
       <li>${p.x.wa === "9999" ? "kein See/Fluss in der Nähe" : `Wasser: ${esc(p.x.wa)} m`}</li>
       ${p.x.ab ? `<li>${p.x.ab === "99" ? "kein Wasser, Bach oder Moor im Umkreis von 200 m" : `ca. ${esc(p.x.ab)} m über Wasser/Bach/Moor`}${p.x.wt && p.x.wt !== "9999" ? ` · Moor/Bach/Graben ${esc(p.x.wt)} m` : ""}</li>` : ""}
-      ${wiese ? `<li>${esc(MEADOW_HINT)}</li>` : ""}
+      ${wiese ? `<li>${esc(MEADOW_HINT)}</li>` : gras ? `<li>${esc(GRASS_HINT)}</li>` : ""}
+      ${shelterNear(p, S.index) ? `<li>${esc(spotNote(p, S.index))}</li>` : ""}
       ${p.x.res ? `<li><b>${esc(RESERVE_HINT)}</b></li>` : ""}</ul>
       <p class="muted">Berechnet aus offenen Daten (Marktäcke Naturvårdsverket, Höhenmodell FABDEM, OpenStreetMap). Steine, Wurzeln, Hanglage im Kleinen, kleine Gräben und Privatgrund sieht die Analyse nicht – im Luftbild prüfen. Höchstens 1–2 Nächte, Abstand halten, nichts hinterlassen.</p>`;
   }
