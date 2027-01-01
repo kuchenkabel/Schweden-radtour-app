@@ -61,20 +61,14 @@ jobs:
           PY
           cat regions.txt
           echo "MONTH=$(date +%Y-%m)" >> "$GITHUB_ENV"
-      # Die Downloads dauern länger als das Rechnen: einmal im Monat neu, sonst aus dem Zwischenspeicher
-      - name: Zwischenspeicher Marktäckedata
-        uses: actions/cache@v4
+      # Die Downloads dauern länger als das Rechnen: einmal im Monat neu, sonst aus dem Zwischenspeicher.
+      # Jeweils sofort gesichert, damit ein späterer Fehler sie nicht verwirft.
+      - name: Zwischenspeicher Marktäckedata holen
+        id: nmd
+        uses: actions/cache/restore@v4
         with:
           path: nmd.zip
           key: camp-nmd-2023-v2_1
-      - name: Zwischenspeicher OSM und Schutzgebiete
-        id: src
-        uses: actions/cache@v4
-        with:
-          path: |
-            filtered.osm.pbf
-            protected.geojsonseq
-          key: camp-src-${{ env.MONTH }}-${{ hashFiles('scripts/camp_osm_filter.txt', 'scripts/fetch_protected.py') }}
       - name: Marktäckedata (NMD 2023, Naturvårdsverket) laden
         run: |
           [ -f nmd.zip ] || curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o nmd.zip https://geodata.naturvardsverket.se/nedladdning/marktacke/NMD2023/Basskikt_v2_x/NMD2023_basskikt_v2_1.zip
@@ -84,6 +78,12 @@ jobs:
           TIF=$(find nmd -iname '*.tif' | head -1)
           gdalinfo "$TIF" | head -30
           echo "NMD=$TIF" >> "$GITHUB_ENV"
+      - name: Zwischenspeicher Marktäckedata sichern
+        if: steps.nmd.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: nmd.zip
+          key: camp-nmd-2023-v2_1
       - name: Höhenmodell (Copernicus GLO-30, Ersatz falls FABDEM fehlt) laden
         run: |
           mkdir -p dem
@@ -103,8 +103,14 @@ jobs:
           done < dem-tiles.txt
           gdalbuildvrt dem.vrt dem/*.tif
           du -sh dem
+      - name: Zwischenspeicher OSM holen
+        id: osm
+        uses: actions/cache/restore@v4
+        with:
+          path: filtered.osm.pbf
+          key: camp-osm-${{ env.MONTH }}-${{ hashFiles('scripts/camp_osm_filter.txt') }}
       - name: OSM-Extrakt Schweden laden und filtern
-        if: steps.src.outputs.cache-hit != 'true'
+        if: steps.osm.outputs.cache-hit != 'true'
         run: |
           # Geofabrik ist ab und zu kurz weg: erst warten, dann Ersatzserver (OSM Frankreich)
           curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o sweden.osm.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf \
@@ -112,11 +118,29 @@ jobs:
           osmium tags-filter sweden.osm.pbf --expressions=scripts/camp_osm_filter.txt -o filtered.osm.pbf
           rm sweden.osm.pbf
           ls -lh filtered.osm.pbf
+      - name: Zwischenspeicher OSM sichern
+        if: steps.osm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: filtered.osm.pbf
+          key: camp-osm-${{ env.MONTH }}-${{ hashFiles('scripts/camp_osm_filter.txt') }}
+      - name: Zwischenspeicher Schutzgebiete holen
+        id: prot
+        uses: actions/cache/restore@v4
+        with:
+          path: protected.geojsonseq
+          key: camp-prot-${{ env.MONTH }}-${{ hashFiles('scripts/fetch_protected.py') }}
       - name: Amtliche Schutzgebiete (Naturvårdsverket) laden
-        if: steps.src.outputs.cache-hit != 'true'
+        if: steps.prot.outputs.cache-hit != 'true'
         run: |
           python3 scripts/fetch_protected.py protected.geojsonseq
           ls -lh protected.geojsonseq
+      - name: Zwischenspeicher Schutzgebiete sichern
+        if: steps.prot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: protected.geojsonseq
+          key: camp-prot-${{ env.MONTH }}-${{ hashFiles('scripts/fetch_protected.py') }}
       - name: Kandidaten je Region berechnen
         env:
           # Testfälle: Punkt10 = Zeltplatz-Kandidat am Seeufer mit Zulauf (nass, muss rausfallen)
