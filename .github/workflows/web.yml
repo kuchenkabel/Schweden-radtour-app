@@ -14,7 +14,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # je Branch: sonst bricht ein Pull-Request-Test die Auslieferung von main ab
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

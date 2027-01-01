@@ -66,7 +66,8 @@ export const inReach = (p: Poi, offKm: number, corridorKm: number) =>
 /** Zuschlag für den Abstand zur Route: nur für Plätze im Wald, am strengsten für Wildplätze. */
 export function offPenalty(p: Poi, offKm: number): number {
   const over = Math.max(0, offKm - 0.3);
-  if (p.cat === "zeltplatz") return 2 + over * 8 + Math.max(0, (Number(p.x?.ac) || 0) - 100) / 100;
+  // Wildplatz: möglichst direkt an der Route
+  if (p.cat === "zeltplatz") return 2 + Math.max(0, offKm - 0.15) * 8 + Math.max(0, (Number(p.x?.ac) || 0) - 100) / 100;
   // Campingplätze, Hostels: Straße und Schilder vorhanden, der Umweg zählt schon in den km
   return p.cat === "vindskydd" || p.cat === "lager" || p.cat === "huette" ? over * 3 : 0;
 }

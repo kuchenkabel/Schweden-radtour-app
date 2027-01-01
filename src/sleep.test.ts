@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { budgetFor, rankSleep, waterPenalty } from "./sleep";
-import type { Poi } from "./pois";
+import { budgetFor, rankSleep, spotNote, waterPenalty, wildBonus } from "./sleep";
+import { PoiIndex, type Poi } from "./pois";
 
 const poi = (id: number, cat: Poi["cat"], x: Record<string, string> = {}): Poi => ({ id, cat, lon: 13, lat: 56, name: "n" + id, x });
 const S = { targetKm: 40, maxKm: 50 };
 const at = (h: number, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
 
 describe("Schlafplätze", () => {
+  it("Wildplatz: Wiese und Vindskydd in der Nähe werden bevorzugt", () => {
+    const idx = new PoiIndex({ cats: ["vindskydd"], pois: [[0, 5600200, 1300000, "V"]] });
+    const wald = poi(901, "zeltplatz", { gr: "Kiefernwald" }), wiese = poi(902, "zeltplatz", { gr: "Wiese/offenes Gras" });
+    expect(wildBonus(wiese, null)).toBeLessThan(wildBonus(wald, null));
+    expect(wildBonus({ ...wiese, id: 903 }, idx)).toBeLessThan(wildBonus({ ...wiese, id: 904, lat: 57 }, idx));
+    expect(spotNote({ ...wiese, id: 905 }, idx)).toBe("🌾 Wiese · ⛺ Schutzhütte/Zeltplatz in 200 m");
+  });
   it("Wasser: Zeltplatz am See besser als ohne Wasser, Campingplatz neutral", () => {
     expect(waterPenalty(poi(1, "zeltplatz", { wa: "40" }), null)).toBeLessThan(0);
     expect(waterPenalty(poi(2, "zeltplatz", { wa: "9999" }), null)).toBeGreaterThan(0);

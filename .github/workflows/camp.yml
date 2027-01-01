@@ -87,7 +87,9 @@ jobs:
           du -sh dem
       - name: OSM-Extrakt Schweden laden und filtern
         run: |
-          curl -sSfL -o sweden.osm.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf
+          # Geofabrik ist ab und zu kurz weg: erst warten, dann Ersatzserver (OSM Frankreich)
+          curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o sweden.osm.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf \
+            || curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o sweden.osm.pbf https://download.openstreetmap.fr/extracts/europe/sweden-latest.osm.pbf
           osmium tags-filter sweden.osm.pbf \
             w/highway w/waterway=stream,ditch,drain,river,canal,brook,tidal_channel \
             wa/landuse wa/leisure wa/natural=wetland wa/tourism=camp_site,caravan_site \
@@ -143,6 +145,7 @@ jobs:
               old = json.load(open(oldf)) if os.path.exists(oldf) else []
               nk = {p[0] for p in new}
               gone = [p for p in old if p[0] not in nk]
+              print('  Untergrund offen (Wiese 200, Gras 201, Heide 42):', {c: sum(1 for p in new if p[8] == c) for c in (200, 201, 42)})
               near = sum(1 for p in old if p[6] < 100)
               near_new = sum(1 for p in new if p[6] < 100)
               print(f"{os.path.basename(f)}: vorher {len(old)}, jetzt {len(new)} Kandidaten "

@@ -47,8 +47,36 @@ export function qualityPenalty(p: Poi): number {
   return -Math.max(0, Math.min(2, (sc - 60) / 10));
 }
 
+/** Offene Stelle (Wiese, Gras, Heide) statt Wald? */
+export const isOpenGround = (p: Poi) => p.cat === "zeltplatz" && /^(Wiese|offene)/.test(p.x.gr ?? "");
+
+/** Nächster Vindskydd oder einfacher Zeltplatz im Umkreis von 1 km (m), sonst null. */
+const shelterCache = new Map<number, number | null>();
+export function shelterNear(p: Poi, index: PoiIndex | null): number | null {
+  if (p.cat !== "zeltplatz" || !index) return null;
+  let r = shelterCache.get(p.id);
+  if (r === undefined) {
+    const n = index.nearest([p.lon, p.lat], new Set(["vindskydd", "lager"]), 1, 1)[0];
+    r = n ? n.km * 1000 : null;
+    shelterCache.set(p.id, r);
+  }
+  return r;
+}
+
+/** Wunsch der Familie: Wildplätze auf Wiesen und in der Nähe eines Vindskydds. */
+export function wildBonus(p: Poi, index: PoiIndex | null): number {
+  const s = shelterNear(p, index);
+  return (isOpenGround(p) ? -3 : 0) + (s === null ? 0 : s <= 500 ? -2 : -1);
+}
+
+/** „🌾 Wiese · ⛺ Vindskydd 300 m“ */
+export function spotNote(p: Poi, index: PoiIndex | null): string {
+  const s = shelterNear(p, index);
+  return [isOpenGround(p) ? p.x.gr === "offene Heide" ? "🌾 Heide" : "🌾 Wiese" : "", s !== null ? `⛺ Schutzhütte/Zeltplatz in ${Math.max(50, Math.round(s / 50) * 50)} m` : ""].filter(Boolean).join(" · ");
+}
+
 /** Gesamtzuschlag für die Etappenplanung. */
-export const sleepExtra = (index: PoiIndex | null) => (p: Poi) => waterPenalty(p, index) + qualityPenalty(p);
+export const sleepExtra = (index: PoiIndex | null) => (p: Poi) => waterPenalty(p, index) + qualityPenalty(p) + wildBonus(p, index);
 
 export function waterLabel(p: Poi, index: PoiIndex | null): string {
   if (NO_WATER_NEEDED.has(p.cat)) return "";
@@ -122,7 +150,7 @@ export function rankSleep(cands: Candidate[], b: Budget, index: PoiIndex | null,
     if (effKm > b.limitKm + 8) continue;
     let score = ((effKm - b.idealKm) / 5) ** 2;
     if (effKm > b.limitKm) score += ((effKm - b.limitKm) / 2) ** 2 * 10;
-    score += (SLEEP_PENALTY[c.poi.cat] ?? 5) + waterPenalty(c.poi, index) + qualityPenalty(c.poi) + c.offKm * 1.5;
+    score += (SLEEP_PENALTY[c.poi.cat] ?? 5) + waterPenalty(c.poi, index) + qualityPenalty(c.poi) + wildBonus(c.poi, index) + c.offKm * 1.5;
     const note = effKm > b.limitKm ? "weiter als empfohlen" : effKm < b.idealKm - 8 && b.idealKm > 0 ? "früher Feierabend möglich" : "";
     out.push({ ...c, effKm, score, water: waterLabel(c.poi, index), note });
   }
