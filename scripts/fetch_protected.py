@@ -120,7 +120,7 @@ def bbox_param(order, w, s, e, n):
     return {"bbox": f"{w},{s},{e},{n},urn:ogc:def:crs:OGC:1.3:CRS84"}
 
 
-def fetch(base, want):
+def fetch(base, want, max_lat=70.0):
     layer, fmts = capabilities(base, want)
     print(f"{base}: Ebene {layer}", file=sys.stderr)
     fmt = None
@@ -145,13 +145,14 @@ def fetch(base, want):
     if not order:
         raise RuntimeError("Abfrage mit Ausschnitt funktioniert nicht, mehr als %d Flächen nicht ladbar" % CAP)
     seen = {}
-    todo = [(w, s, w + 3.5, s + 3.75, 0) for w in (10.5, 14.0, 17.5, 21.0) for s in (55.0, 58.75, 62.5, 66.25)]
+    todo = [(w, s, w + 3.5, s + 3.75, 0) for w in (10.5, 14.0, 17.5, 21.0) for s in (55.0, 58.75, 62.5, 66.25) if s < max_lat]
     while todo:
         w, s, e, n, depth = todo.pop()
         try:
             part, _ = fetch_paged(base, layer, fmts, bbox_param(order, w, s, e, n), fmt)
-        except http.client.IncompleteRead:
+        except http.client.IncompleteRead as e:
             part = None  # Antwort zu groß
+            print(f"  Kachel {w:.2f},{s:.2f}: abgeschnitten ({e}), teile weiter", file=sys.stderr)
         if part is None or len(part) >= CAP * 0.9:
             if depth >= 8:
                 raise RuntimeError(f"Kachel {w},{s},{e},{n} hat zu viele Flächen")
@@ -185,9 +186,11 @@ def main(dst):
     with open(dst, "w", encoding="utf-8") as f:
         for base, want, required in SOURCES:
             try:
-                feats = fetch(base, want)
-                # Schweden hat rund 4000 Natura-2000-Gebiete
-                if want == "N2000" and len(feats) < 3000:
+                feats = fetch(base, want, 62.5 if want == "N2000" else 70.0)
+                # Nur bis 62,5° Nord: nördlichste Region der App ist Dalarna, und weiter oben liefert der
+                # Server einzelne Riesengebiete (Torne-/Kalixälv) gar nicht vollständig aus.
+                # Ganz Schweden hat rund 4000 Natura-2000-Gebiete, die meisten davon im Süden
+                if want == "N2000" and len(feats) < 1500:
                     raise RuntimeError(f"nur {len(feats)} Natura-2000-Gebiete geladen")
             except Exception as e:  # noqa: BLE001
                 if required:
