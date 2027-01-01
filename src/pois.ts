@@ -220,6 +220,8 @@ export async function loadCamp(index: PoiIndex, url = "data/camp-sweden.bin"): P
         ac: String(p[6]),
         gr: CAMP_GROUND[p[7]] ?? "unbekannt",
         ...(p[8] ? { res: "1" } : {}),
+        // ab Datenstand 2027-01: Höhe über Wasser/Bach/Moor (m, 99 = keins < 200 m), Abstand Moor/Bach/Graben (m)
+        ...(p.length > 9 ? { ab: String(p[9]), wt: String(p[10]) } : {}),
       },
     })),
   );

@@ -115,8 +115,8 @@ export function failReasons(c: Cell): string[] {
   if (c.way === 0) r.push("zu nah am Weg (Pfad < 10 m, Straße < 25 m)");
   if (c.way === 3) r.push("kein Weg innerhalb 300 m");
   if (c.bigRoad) r.push("große Straße < 150 m");
-  if (c.excluded) r.push("Acker/Moor/Wohngebiet in < 30 m");
-  if (!c.suitable && r.length === 0) r.push("Freie Fläche zu klein: keine 30 × 30 m, die alle Abstände (Weg, Acker, Haus) einhalten");
+  if (c.excluded) r.push("zu nah an Acker, Wohngebiet, Moor, Bach/Graben oder Ufer, oder zu tief über dem Wasser (nasser Boden)");
+  if (!c.suitable && r.length === 0) r.push("Freie Fläche zu klein: keine 30 × 30 m, die alle Abstände (Weg, Acker, Haus, Wasser) einhalten");
   return r;
 }
 

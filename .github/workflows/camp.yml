@@ -7,6 +7,10 @@ on:
         description: "Regionen (Komma-getrennt, leer = alle)"
         required: false
         default: ""
+      probe:
+        description: "Prüfpunkte name=lat,lon (Leerzeichen-getrennt, Diagnose im Log)"
+        required: false
+        default: ""
   schedule:
     - cron: "0 5 2 * *"   # monatlich am 2., nach dem POI-Datenpaket
   push:
@@ -40,8 +44,8 @@ jobs:
           pip install numpy scipy rasterio shapely pyproj fabdem
       - name: Regionen lesen
         env:
-          # Bei Pull Requests nur eine kleine Region als Test
-          WANT: ${{ github.event_name == 'pull_request' && 'gotland' || inputs.regions }}
+            # Bei Pull Requests nur eine Region der geplanten Route als Test
+          WANT: ${{ github.event_name == 'pull_request' && 'halland' || inputs.regions }}
         run: |
           python3 - <<'PY' > regions.txt
           import os, re
@@ -85,7 +89,7 @@ jobs:
         run: |
           curl -sSfL -o sweden.osm.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf
           osmium tags-filter sweden.osm.pbf \
-            w/highway \
+            w/highway w/waterway=stream,ditch,drain,river,canal,brook,tidal_channel \
             wa/landuse wa/leisure wa/natural=wetland wa/tourism=camp_site,caravan_site \
             wa/amenity=parking wa/military wa/aeroway=aerodrome \
             wa/boundary=national_park,protected_area \
@@ -97,7 +101,12 @@ jobs:
           python3 scripts/fetch_protected.py protected.geojsonseq
           ls -lh protected.geojsonseq
       - name: Kandidaten je Region berechnen
+        env:
+          # Testfälle: Punkt10 = Zeltplatz-Kandidat am Seeufer mit Zulauf (nass, muss rausfallen)
+          PROBE: ${{ github.event_name == 'pull_request' && 'Punkt10=57.03727,13.26979 Punkt10b=57.03718,13.26946 Fake-GPS=56.69261,13.06942' || inputs.probe }}
         run: |
+          PROBE_ARGS=()
+          for p in $PROBE; do PROBE_ARGS+=(--probe "$p"); done
           mkdir -p out grids
           while read -r id bbox; do
             echo "::group::$id"
@@ -115,11 +124,36 @@ jobs:
             fi
             echo "Höhenmodell: $DEMF"
             python3 scripts/build_camp.py region --bbox "$bbox" --nmd "$NMD" --dem "$DEMF" \
-              --osm "r-$id.geojsonseq" --out "out/$id.json" --grid "grids/eignung-$id.bin"
+              --osm "r-$id.geojsonseq" --out "out/$id.json" --grid "grids/eignung-$id.bin" "${PROBE_ARGS[@]}"
             rm -f "r-$id.osm.pbf" "r-$id.geojsonseq" "dem-$id.tif"
             df -h . | tail -1
             echo "::endgroup::"
           done < regions.txt
+      - name: Vergleich mit dem bisherigen Stand (nur Pull Requests)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p old && gh release download data-latest -p camp-regions.tar.gz -O old.tar.gz && tar xzf old.tar.gz -C old
+          python3 - <<'PY'
+          import json, glob, os
+          for f in sorted(glob.glob("out/*.json")):
+              new = json.load(open(f))
+              oldf = os.path.join("old", os.path.basename(f))
+              old = json.load(open(oldf)) if os.path.exists(oldf) else []
+              nk = {p[0] for p in new}
+              gone = [p for p in old if p[0] not in nk]
+              near = sum(1 for p in old if p[6] < 100)
+              near_new = sum(1 for p in new if p[6] < 100)
+              print(f"{os.path.basename(f)}: vorher {len(old)}, jetzt {len(new)} Kandidaten "
+                    f"({len(gone)} Zellen ohne Kandidat); Wasser < 100 m: vorher {near}, jetzt {near_new}")
+              above = [p[10] for p in new]
+              print("  über Wasser (m) Verteilung:", {k: sum(1 for a in above if lo <= a < hi)
+                    for k, lo, hi in (("2-3", 2, 3), ("3-5", 3, 5), ("5-10", 5, 10), ("10+", 10, 99), ("keins", 99, 100))})
+              for name, lat, lon in (("Punkt10", 5703727, 1326979),):
+                  hit = [p for p in new if abs(p[1] - lat) < 100 and abs(p[2] - lon) < 200]
+                  print(f"  {name}: {'noch Kandidat ' + str(hit) if hit else 'kein Kandidat mehr (gut)'}")
+          PY
       - name: Zusammenführen
         run: |
           if [ -n "${{ inputs.regions }}" ]; then

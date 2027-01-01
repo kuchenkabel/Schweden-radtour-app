@@ -993,9 +993,10 @@ function showPoi(p: Poi) {
       <li>Neigung: ca. ${esc(p.x.sl)}°</li>
       <li>Weg/Zufahrt: ${esc(p.x.ac)} m</li>
       <li>${p.x.wa === "9999" ? "kein See/Fluss in der Nähe" : `Wasser: ${esc(p.x.wa)} m`}</li>
+      ${p.x.ab ? `<li>${p.x.ab === "99" ? "kein Wasser, Bach oder Moor im Umkreis von 200 m" : `ca. ${esc(p.x.ab)} m über Wasser/Bach/Moor`}${p.x.wt && p.x.wt !== "9999" ? ` · Moor/Bach/Graben ${esc(p.x.wt)} m` : ""}</li>` : ""}
       ${wiese ? `<li>${esc(MEADOW_HINT)}</li>` : ""}
       ${p.x.res ? `<li><b>${esc(RESERVE_HINT)}</b></li>` : ""}</ul>
-      <p class="muted">Berechnet aus offenen Daten (Marktäcke Naturvårdsverket, Höhenmodell FABDEM, OpenStreetMap). Steine, Wurzeln, Hanglage im Kleinen und Privatgrund sieht die Analyse nicht. Höchstens 1–2 Nächte, Abstand halten, nichts hinterlassen.</p>`;
+      <p class="muted">Berechnet aus offenen Daten (Marktäcke Naturvårdsverket, Höhenmodell FABDEM, OpenStreetMap). Steine, Wurzeln, Hanglage im Kleinen, kleine Gräben und Privatgrund sieht die Analyse nicht – im Luftbild prüfen. Höchstens 1–2 Nächte, Abstand halten, nichts hinterlassen.</p>`;
   }
   const hint =
     p.cat === "unterstand"

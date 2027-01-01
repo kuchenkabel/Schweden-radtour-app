@@ -11,6 +11,9 @@ Datenquellen (alle offen, ohne Anmeldung):
 Regeln (Faustregeln zum Jedermannsrecht, bewusst vorsichtig):
   * mindestens 200 m bis zum nächsten Gebäude (außer Sicht von Wohnhäusern)
   * nicht auf Acker, Weide, Garten, Moor; Abstand zu Acker und Moor
+  * Nässe: mind. 60 m zu Moor/Sumpf (NMD und OSM natural=wetland), 40 m zu Bach, Graben, Fluss
+    (OSM waterway), 50 m zum Ufer; in Wassernähe (< 200 m) mind. 2 m über dem Wasser/Bach/Moor
+    und nicht in einer Senke (mind. 1,5 m unter der Umgebung im 300-m-Umkreis)
   * Wiesen (OSM landuse=meadow) zählen bedingt: nur wenn gemäht und ungenutzt (App warnt)
   * Wald auf festem Boden oder offenes Grasland/Heide
   * Neigung höchstens 6 Grad (geglättet, Höhenmodell ist grob)
@@ -29,7 +32,11 @@ Mit --grid schreibt "region" zusätzlich eine Eignungskarte (50-m-Raster in WGS8
   danach zlib-komprimiert ny*nx uint16 LE, Zeile 0 = Norden. Bits je Zelle (GRID_BITS):
   0-2 Untergrund (v2: 0 Wasser, 1 Kiefer, 2 Nadel/Misch, 3 Laub, 4 Gras/Heide, 5 Moor oder Acker,
   6 Wiese, 7 sonstiges; v1: 5 Moor, 6 Acker), 3-5 Hausabstand, 6-7 Neigung, 8-9 Weg, 10-11 Wasser,
-  12 Schutzgebiet, 13 Nutzfläche/Moor/Acker zu nah, 14 große Straße < 150 m, 15 alle Regeln erfüllt.
+  12 Schutzgebiet, 13 Nutzfläche/Moor/Acker zu nah oder nass (Bach/Graben/Ufer zu nah, zu tief über
+  dem Wasser, Senke), 14 große Straße < 150 m, 15 alle Regeln erfüllt.
+
+Kandidatenpunkte tragen zusätzlich "above" (m über dem nächsten Wasser/Bach/Moor im Umkreis von 200 m,
+99 = keins) und "wet" (Abstand in m zu Moor, Bach oder Graben).
 """
 import argparse
 import datetime
@@ -76,13 +83,20 @@ MAX_SLOPE = 6.0
 MIN_ACCESS, MAX_ACCESS = 25, 300   # Straßen: mind. 25 m
 MIN_PATH = 10                       # Pfade/Waldwege: mind. 10 m (Trekkingplätze liegen direkt am Weg)
 MIN_MAJOR = 150
-MIN_WET = 30
+MIN_WET = 60        # Moor/Sumpf (NMD-Feuchtklassen, OSM natural=wetland)
+MIN_STREAM = 40     # Bach, Graben, Fluss (OSM waterway): nasse Ufer, Hochwasser, Mücken
+MIN_SHORE = 50      # Ufer von See/Meer (Röhricht, nasser Saum)
+NEAR_WATER = 200    # in diesem Umkreis zählt die Höhe über dem Wasser
+MIN_ABOVE = 2.0     # m über dem nächsten Wasser/Bach/Moor
+HOLLOW_R = 150      # Radius (m) für die Senken-Erkennung
+MIN_HOLLOW = -1.5   # m gegenüber dem Mittel der Umgebung: tiefer = Senke (Kaltluft, Staunässe)
 MIN_ARABLE = 30
 MIN_WATER = 30
 MIN_SCORE = 55
 
 ACCESS_WAYS = {"track", "cycleway", "path", "bridleway", "footway", "unclassified"}
 PATH_WAYS = {"track", "cycleway", "path", "bridleway", "footway", "steps"}
+STREAM_WAYS = {"stream", "ditch", "drain", "river", "canal", "brook", "tidal_channel"}
 MAJOR_WAYS = {"motorway", "trunk", "primary", "secondary", "tertiary",
               "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
 EXCLUDE_LANDUSE = {"residential", "farmyard", "farmland", "orchard", "allotments", "cemetery",
@@ -106,6 +120,10 @@ def classify_osm(t):
             or t.get("natural") == "wetland" or t.get("tourism") in ("camp_site", "caravan_site")
             or t.get("amenity") == "parking" or "military" in t or t.get("aeroway") == "aerodrome"):
         out.append("exclude")
+    if t.get("waterway") in STREAM_WAYS and t.get("tunnel") not in ("culvert", "yes"):
+        out.append("stream")
+    if t.get("natural") == "wetland":
+        out.append("wetland")
     if t.get("landuse") == "meadow":
         out.append("meadow")
     if t.get("leisure") == "nature_reserve" or t.get("boundary") in ("national_park", "protected_area"):
@@ -115,7 +133,8 @@ def classify_osm(t):
 
 def load_osm(path, bounds3006):
     to3006 = Transformer.from_crs("EPSG:4326", "EPSG:3006", always_xy=True)
-    groups = {k: [] for k in ("access", "road", "path", "major", "exclude", "reserve", "meadow")}
+    groups = {k: [] for k in ("access", "road", "path", "major", "exclude", "reserve", "meadow",
+                                         "stream", "wetland")}
     clip = box(*bounds3006)
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -137,7 +156,7 @@ def load_osm(path, bounds3006):
                 continue
             for c in cls:
                 # Flächen nur für exclude/reserve, Linien (auch Umrisse) für Wege
-                if c in ("exclude", "reserve", "meadow") and g.geom_type not in ("Polygon", "MultiPolygon"):
+                if c in ("exclude", "reserve", "meadow", "wetland") and g.geom_type not in ("Polygon", "MultiPolygon"):
                     continue
                 groups[c].append(g)
     trees = {k: (shapely.STRtree(v), v) for k, v in groups.items()}
@@ -169,7 +188,7 @@ def bucket(v, edges):
     return np.digitize(v, edges).astype(np.uint16)
 
 
-def encode_codes(nmd, d_house, slope, d_acc, d_road, d_path, d_water, d_wet, d_arable, excl, res, d_major, cand, meadow):
+def encode_codes(nmd, d_house, slope, d_acc, d_road, d_path, d_water, wet_bad, d_arable, excl, res, d_major, cand, meadow):
     # Untergrund (Version 2): 5 = Moor/Sumpf oder Acker, 6 = Wiese
     g = np.full(nmd.shape, 7, np.uint16)  # 7 = bebaut/Fels/Kahlschlag/sonstiges
     g[np.isin(nmd, WATER + [0])] = 0
@@ -184,7 +203,7 @@ def encode_codes(nmd, d_house, slope, d_acc, d_road, d_path, d_water, d_wet, d_a
     slp = bucket(slope, [3, 6, 10])
     way = np.where((d_road < MIN_ACCESS) | (d_path < MIN_PATH), 0, np.where(d_acc <= 120, 1, np.where(d_acc <= MAX_ACCESS, 2, 3))).astype(np.uint16)
     wat = bucket(d_water, [MIN_WATER, 150, 400])
-    near_bad = excl | (d_wet < MIN_WET) | (d_arable < MIN_ARABLE)
+    near_bad = excl | wet_bad | (d_arable < MIN_ARABLE)
     return (g | house << 3 | slp << 6 | way << 8 | wat << 10 | res.astype(np.uint16) << 12
             | near_bad.astype(np.uint16) << 13 | (d_major < MIN_MAJOR).astype(np.uint16) << 14
             | cand.astype(np.uint16) << 15)
@@ -259,6 +278,7 @@ def process_tile(origin):
     with WarpedVRT(G["dem"], crs="EPSG:3006", transform=tr, width=W, height=H,
                    resampling=Resampling.bilinear) as vrt:
         dem = vrt.read(1).astype(np.float32)
+    dem_raw = dem
     dem = ndimage.gaussian_filter(dem, sigma=3)
     gy, gx = np.gradient(dem, RES)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
@@ -276,8 +296,27 @@ def process_tile(origin):
     meadow = raster_of(trees, "meadow", bounds, (H, W), tr) & np.isin(nmd, [OPEN_VEG] + ARABLE)
 
     d_house = dist(np.isin(nmd, BUILDING))
-    d_water = dist(np.isin(nmd, WATER))
-    d_wet = dist(np.isin(nmd, WET))
+    water_m = np.isin(nmd, WATER)
+    stream = raster_of(trees, "stream", bounds, (H, W), tr)
+    wet_m = np.isin(nmd, WET) | raster_of(trees, "wetland", bounds, (H, W), tr)
+    d_water = dist(water_m)
+    d_wet = dist(wet_m)
+    d_stream = dist(stream)
+    # Höhe über dem nächsten Wasser, Bach oder Moor (Höhenmodell ungeglättet, 30-m-Raster)
+    any_wet = water_m | stream | wet_m
+    if any_wet.any():
+        d_any, (ri, ci) = ndimage.distance_transform_edt(~any_wet, return_indices=True)
+        d_any = d_any * RES
+        above = dem_raw - dem_raw[ri, ci]
+        above = np.where(d_any <= NEAR_WATER, above, 99.0).astype(np.float32)
+    else:
+        d_any = np.full(nmd.shape, float(FAR), np.float32)
+        above = np.full(nmd.shape, 99.0, np.float32)
+    # Senke: tiefer als das Mittel der Umgebung (nur in Wassernähe, sonst zu viele Fehlalarme)
+    k_h = int(2 * HOLLOW_R / RES) + 1
+    hollow = (dem_raw - ndimage.uniform_filter(dem_raw, size=k_h, mode="nearest")) < MIN_HOLLOW
+    wet_bad = ((d_wet < MIN_WET) | (d_stream < MIN_STREAM) | (d_water < MIN_SHORE)
+               | (above < MIN_ABOVE) | (hollow & (d_any <= NEAR_WATER)))
     d_arable = dist(np.isin(nmd, ARABLE) & ~meadow)
     d_acc = dist(acc)
     d_road = dist(road | np.isin(nmd, ROADLIKE))
@@ -293,7 +332,7 @@ def process_tile(origin):
     cand = ((ground_q > 0) & ~excl
             & (d_house >= MIN_HOUSE) & (slope <= MAX_SLOPE)
             & (d_acc <= MAX_ACCESS) & (d_road >= MIN_ACCESS) & (d_path >= MIN_PATH)
-            & (d_major >= MIN_MAJOR) & (d_wet >= MIN_WET) & (d_arable >= MIN_ARABLE)
+            & (d_major >= MIN_MAJOR) & ~wet_bad & (d_arable >= MIN_ARABLE)
             )
     # ebene, zusammenhängende Fläche von mind. 30 x 30 m
     cand = ndimage.binary_erosion(cand, structure=np.ones((3, 3), bool))
@@ -305,11 +344,15 @@ def process_tile(origin):
     score = np.where(cand, score, -1)
 
     if G.get("grid"):
-        code = encode_codes(nmd, d_house, slope, d_acc, d_road, d_path, d_water, d_wet, d_arable,
+        code = encode_codes(nmd, d_house, slope, d_acc, d_road, d_path, d_water, wet_bad, d_arable,
                             excl, res, d_major, cand, meadow)
         samples = sample_grid(code, score, bx0, by1, x0, y0, b)
     else:
         samples = None
+
+    probe_tile(x0, y0, bx0, by1, dict(nmd=nmd, house=d_house, slope=slope, acc=d_acc, road=d_road,
+               path=d_path, major=d_major, water=d_water, wet=d_wet, stream=d_stream, above=above,
+               hollow=hollow, wet_bad=wet_bad, arable=d_arable, excl=excl, cand=cand, score=score))
 
     sc = score[b:-b, b:-b]
     n = TILE // CELL
@@ -335,15 +378,29 @@ def process_tile(origin):
                 round(lat * 1e5), round(lon * 1e5), int(round(v)),
                 int(min(d_house[r, c], FAR)), int(round(slope[r, c] * 10)),
                 dw if dw <= 2000 else FAR, int(d_acc[r, c]), MEADOW_CODE if meadow[r, c] else int(nmd[r, c]), int(res[r, c]),
+                int(round(min(above[r, c], 99))), int(min(d_wet[r, c], d_stream[r, c], FAR)),
             ])
     return out, samples
 
 
-def init_worker(nmd_path, dem_path, osm, grid=None):
+def probe_tile(x0, y0, bx0, by1, layers):
+    """Gibt für Prüfpunkte (--probe) in dieser Kachel die Werte am Punkt und das Umfeld aus."""
+    for name, x, y in G.get("probe") or []:
+        if not (x0 <= x < x0 + TILE and y0 <= y < y0 + TILE):
+            continue
+        r, c = int((by1 - y) / RES), int((x - bx0) / RES)
+        vals = {k: (round(float(v[r, c]), 1) if v.dtype.kind == "f" else int(v[r, c])) for k, v in layers.items()}
+        win = layers["cand"][r - 10:r + 11, c - 10:c + 11]
+        print(f"PROBE {name}: {json.dumps(vals)} Kandidat-Pixel im 200-m-Fenster: {int(win.sum())}",
+              file=sys.stderr, flush=True)
+
+
+def init_worker(nmd_path, dem_path, osm, grid=None, probe=None):
     G["nmd"] = rasterio.open(nmd_path)
     G["dem"] = rasterio.open(dem_path)
     G["osm"] = osm
     G["grid"] = grid
+    G["probe"] = probe
     G["to4326"] = Transformer.from_crs("EPSG:3006", "EPSG:4326", always_xy=True)
     G["to3006"] = Transformer.from_crs("EPSG:4326", "EPSG:3006", always_xy=True)
 
@@ -368,10 +425,16 @@ def cmd_region(a):
         grid_def = (w, n, dlon, dlat)
         grid = np.zeros((ny, nx), np.uint16)  # 0 = Wasser/keine Daten
         print(f"  Eignungskarte {nx} x {ny} Zellen", file=sys.stderr)
-    init_worker(a.nmd, a.dem, osm, grid_def)  # für fork: Daten im Elternprozess vorbereiten
+    probe = []
+    for item in a.probe or []:
+        name, ll = item.split("=") if "=" in item else (item, item)
+        lat, lon = map(float, ll.split(","))
+        px, py = to3006.transform(lon, lat)
+        probe.append((name, px, py))
+    init_worker(a.nmd, a.dem, osm, grid_def, probe)  # für fork: Daten im Elternprozess vorbereiten
     pts = []
     ctx = mp.get_context("fork")
-    with ctx.Pool(a.jobs, initializer=init_worker, initargs=(a.nmd, a.dem, osm, grid_def)) as pool:
+    with ctx.Pool(a.jobs, initializer=init_worker, initargs=(a.nmd, a.dem, osm, grid_def, probe)) as pool:
         for i, (res, samples) in enumerate(pool.imap_unordered(process_tile, origins, chunksize=2)):
             pts.extend(res)
             if samples is not None and grid is not None:
@@ -403,7 +466,7 @@ def cmd_merge(a):
         "v": 1,
         "generated": datetime.date.today().isoformat(),
         "source": "NMD Naturvårdsverket (CC0), FABDEM (Univ. Bristol, CC BY-NC-SA 4.0) auf Basis Copernicus DEM GLO-30 (© DLR/Airbus, ESA), © OpenStreetMap-Mitwirkende (ODbL)",
-        "fields": ["lat", "lon", "score", "house", "slope10", "water", "access", "ground", "res"],
+        "fields": ["lat", "lon", "score", "house", "slope10", "water", "access", "ground", "res", "above", "wet"],
         "pts": pts,
     }
     with open(a.out, "w") as f:
@@ -421,6 +484,7 @@ def main():
     r.add_argument("--osm", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--grid", help="Eignungskarte schreiben (eignung-<id>.bin)")
+    r.add_argument("--probe", action="append", help="Prüfpunkt name=lat,lon (Diagnose im Log)")
     r.add_argument("--jobs", type=int, default=mp.cpu_count())
     m = sub.add_parser("merge")
     m.add_argument("--out", required=True)
