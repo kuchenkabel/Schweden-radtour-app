@@ -1,5 +1,5 @@
 // Hinweis: Android (aapt) entfernt die Endung .gz aus App-Assets, daher .bin.
-// Lädt Datenpaket (POIs) und Kartenschriften nach public/, bevor die App gebaut wird.
+// Lädt Datenpaket (POIs), Kartenschriften und Kartensymbole nach public/, bevor die App gebaut wird.
 // Aufruf: node scripts/fetch-data.mjs   (GITHUB_TOKEN optional, nötig bei privatem Repo)
 import { mkdir, writeFile, access } from "node:fs/promises";
 
@@ -48,3 +48,12 @@ for (const font of FONTS) {
   }
 }
 console.log("Schriften geladen");
+
+// Symbole der Offline-Karte (Ortspunkte, Straßennummern, POI-Icons)
+await mkdir("public/sprites", { recursive: true });
+for (const f of ["light.json", "light.png", "light@2x.json", "light@2x.png"]) {
+  const file = `public/sprites/${f}`;
+  if (await exists(file)) continue;
+  await writeFile(file, await get(`https://raw.githubusercontent.com/protomaps/basemaps-assets/main/sprites/v4/${f}`));
+}
+console.log("Kartensymbole geladen");
