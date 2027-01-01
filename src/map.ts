@@ -39,6 +39,8 @@ export function offlineStyle(fileUri: string, key: string): StyleSpecification {
   return {
     version: 8,
     glyphs: "fonts/{fontstack}/{range}.pbf",
+    // Symbole (Ortspunkte, Straßennummern) liegen im App-Paket (scripts/fetch-data.mjs)
+    sprite: new URL("sprites/light", location.href).href,
     sources: {
       protomaps: {
         type: "vector",
@@ -46,8 +48,8 @@ export function offlineStyle(fileUri: string, key: string): StyleSpecification {
         attribution: '<a href="https://protomaps.com">Protomaps</a> © <a href="https://openstreetmap.org">OpenStreetMap</a>',
       },
     },
-    // Ebenen mit Icons brauchen ein Sprite, das wir offline nicht haben
-    layers: layers("protomaps", namedFlavor("light"), { lang: "de" }).filter((l: any) => !l.layout?.["icon-image"]),
+    // Alle Ebenen inkl. Ortsnamen (places_locality hat ein Icon, braucht also das Sprite)
+    layers: layers("protomaps", namedFlavor("light"), { lang: "de" }),
   } as StyleSpecification;
 }
 
@@ -136,27 +138,39 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
 
   const fc = (features: any[]) => ({ type: "FeatureCollection" as const, features });
 
+  /** Erste Ebene des Beschriftungsblocks der Basiskarte (danach nur noch Texte/Symbole).
+   *  Route, Punkte, Satellitenbild und Radwege kommen darunter, damit Orts-, Straßen- und
+   *  Seenamen lesbar bleiben. Ohne Basiskarten-Beschriftung: undefined = ganz oben. */
+  let labelsBefore: string | undefined;
+  function findLabelsBefore(): string | undefined {
+    const ls = map.getStyle()?.layers ?? [];
+    let i = ls.length;
+    while (i > 0 && ls[i - 1].type === "symbol") i--;
+    return ls[i]?.id;
+  }
+
   function ensureLayers() {
     if (map.getSource("route")) return;
+    labelsBefore = findLabelsBefore();
     map.addSource("route", { type: "geojson", data: fc([]) });
-    map.addLayer({ id: "route-casing", type: "line", source: "route", paint: { "line-color": "#fff", "line-width": 7 }, layout: { "line-cap": "round", "line-join": "round" } });
+    map.addLayer({ id: "route-casing", type: "line", source: "route", paint: { "line-color": "#fff", "line-width": 7 }, layout: { "line-cap": "round", "line-join": "round" } }, labelsBefore);
     map.addLayer({
       id: "route", type: "line", source: "route",
       paint: { "line-color": ["case", ["==", ["get", "hl"], 1], "#d81b60", "#6a1b9a"], "line-width": 4 },
       layout: { "line-cap": "round", "line-join": "round" },
-    });
-    map.addSource("pois", { type: "geojson", data: fc([]) });
+    }, labelsBefore);
+    map.addSource("app-pois", { type: "geojson", data: fc([]) });
     map.addLayer({
-      id: "pois", type: "circle", source: "pois",
+      id: "app-pois", type: "circle", source: "app-pois",
       paint: {
         "circle-color": ["get", "color"],
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 12, 7, 15, 9],
         "circle-stroke-color": "#fff",
         "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 6, 0.5, 12, 1.5],
       },
-    });
+    }, labelsBefore);
     map.addLayer({
-      id: "poi-labels", type: "symbol", source: "pois", minzoom: 13,
+      id: "poi-labels", type: "symbol", source: "app-pois", minzoom: 13,
       layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
       paint: { "text-color": "#333", "text-halo-color": "#fff", "text-halo-width": 1.5 },
     });
@@ -174,7 +188,7 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
     map.addLayer({
       id: "waypoints", type: "circle", source: "waypoints",
       paint: { "circle-color": "#ff6f00", "circle-radius": 7, "circle-stroke-color": "#fff", "circle-stroke-width": 2 },
-    });
+    }, labelsBefore);
     map.addSource("pos", { type: "geojson", data: fc([]) });
     map.addLayer({
       id: "pos", type: "circle", source: "pos",
@@ -295,7 +309,7 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
   }
 
   function drawPois() {
-    const src = map.getSource("pois") as GeoJSONSource | undefined;
+    const src = map.getSource("app-pois") as GeoJSONSource | undefined;
     if (!src) return;
     src.setData(
       fc(state.pois.filter((p) => state.visible.has(p.cat)).map((p) => ({
@@ -329,7 +343,7 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
     const st = nearestAt(x, y, "stage-ends");
     const end = st ? state.stages[Number(st.properties?.i)]?.end : null;
     if (end) { poiCb(end); return; }
-    const f = nearestAt(x, y, "pois");
+    const f = nearestAt(x, y, "app-pois");
     const p = f ? poiById.get(Number(f.properties?.id)) : undefined;
     if (p) poiCb(p);
   });
@@ -385,8 +399,8 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
   map.on("mouseup", endRouteDrag);
   map.on("touchend", endRouteDrag);
   map.on("touchcancel", () => { dragStart = null; ghost?.remove(); ghost = null; });
-  map.on("mouseenter", "pois", () => (map.getCanvas().style.cursor = "pointer"));
-  map.on("mouseleave", "pois", () => (map.getCanvas().style.cursor = ""));
+  map.on("mouseenter", "app-pois", () => (map.getCanvas().style.cursor = "pointer"));
+  map.on("mouseleave", "app-pois", () => (map.getCanvas().style.cursor = ""));
 
   return {
     map,
