@@ -24,7 +24,7 @@ import urllib.request
 UA = {"User-Agent": "schweden-radtour-app-datapipeline/1.0 (github.com/kuchenkabel/schweden-radtour-app)"}
 SOURCES = [
     ("https://geodata.naturvardsverket.se/naturvardsregistret/wfs", "SkyddadeOmraden", True),
-    ("https://geodata.naturvardsverket.se/n2000/wfs", "N2000", False),
+    ("https://geodata.naturvardsverket.se/n2000/wfs", "N2000", True),
 ]
 PAGE = 2000
 CAP = 2000  # beobachtete Höchstzahl je Abfrage beim Naturvårdsregistret-WFS
@@ -40,7 +40,9 @@ def get(url, timeout=300):
                 return r.read()
         except (OSError, http.client.HTTPException) as e:
             code = getattr(e, "code", None)
-            if not waits or (code and code < 500 and code != 429):
+            # Mitten in der Antwort abgeschnitten: der Server begrenzt die Größe (N2000: ca. 38 MB),
+            # Wiederholen hilft nicht, der Aufrufer muss einen kleineren Ausschnitt abfragen
+            if isinstance(e, http.client.IncompleteRead) or not waits or (code and code < 500 and code != 429):
                 raise
             w = waits.pop(0)
             print(f"  Abruf fehlgeschlagen ({e}), neuer Versuch in {w} s", file=sys.stderr, flush=True)
@@ -118,30 +120,40 @@ def bbox_param(order, w, s, e, n):
     return {"bbox": f"{w},{s},{e},{n},urn:ogc:def:crs:OGC:1.3:CRS84"}
 
 
-def fetch(base, want):
+def fetch(base, want, max_lat=70.0):
     layer, fmts = capabilities(base, want)
     print(f"{base}: Ebene {layer}", file=sys.stderr)
-    feats, fmt = fetch_paged(base, layer, fmts)
-    print(f"  ohne Ausschnitt: {len(feats)} Flächen", file=sys.stderr)
-    if len(feats) < CAP:
-        return feats
+    fmt = None
+    try:
+        feats, fmt = fetch_paged(base, layer, fmts)
+        total = len(feats)
+        print(f"  ohne Ausschnitt: {total} Flächen", file=sys.stderr)
+        if total < CAP:
+            return feats
+    except http.client.IncompleteRead as e:
+        total = float("inf")
+        print(f"  ohne Ausschnitt: Antwort zu groß ({e}), frage Kacheln ab", file=sys.stderr)
     # Manche Server liefern höchstens CAP Flächen je Abfrage, auch beim Weiterblättern.
     # Dann in Kacheln abfragen und Kacheln mit zu vielen Treffern weiter teilen.
     order = None
     for o in ("latlon", "lonlat"):
-        probe, _ = fetch_paged(base, layer, fmts, bbox_param(o, 17.5, 59.0, 19.0, 59.8), fmt)
+        probe, _ = fetch_paged(base, layer, fmts, bbox_param(o, 17.5, 59.0, 18.0, 59.3), fmt)
         print(f"  Achsenfolge {o}: {len(probe)} Flächen im Raum Stockholm", file=sys.stderr)
-        if inside(probe, 17.5, 59.0, 19.0, 59.8) and len(probe) < len(feats):
+        if inside(probe, 17.5, 59.0, 18.0, 59.3) and len(probe) < total:
             order = o
             break
     if not order:
         raise RuntimeError("Abfrage mit Ausschnitt funktioniert nicht, mehr als %d Flächen nicht ladbar" % CAP)
     seen = {}
-    todo = [(w, s, w + 3.5, s + 3.75, 0) for w in (10.5, 14.0, 17.5, 21.0) for s in (55.0, 58.75, 62.5, 66.25)]
+    todo = [(w, s, w + 3.5, s + 3.75, 0) for w in (10.5, 14.0, 17.5, 21.0) for s in (55.0, 58.75, 62.5, 66.25) if s < max_lat]
     while todo:
         w, s, e, n, depth = todo.pop()
-        part, _ = fetch_paged(base, layer, fmts, bbox_param(order, w, s, e, n), fmt)
-        if len(part) >= CAP * 0.9:
+        try:
+            part, _ = fetch_paged(base, layer, fmts, bbox_param(order, w, s, e, n), fmt)
+        except http.client.IncompleteRead as err:
+            part = None  # Antwort zu groß
+            print(f"  Kachel {w:.2f},{s:.2f}: abgeschnitten ({err}), teile weiter", file=sys.stderr)
+        if part is None or len(part) >= CAP * 0.9:
             if depth >= 8:
                 raise RuntimeError(f"Kachel {w},{s},{e},{n} hat zu viele Flächen")
             mx, my = (w + e) / 2, (s + n) / 2
@@ -174,7 +186,12 @@ def main(dst):
     with open(dst, "w", encoding="utf-8") as f:
         for base, want, required in SOURCES:
             try:
-                feats = fetch(base, want)
+                feats = fetch(base, want, 62.5 if want == "N2000" else 70.0)
+                # Nur bis 62,5° Nord: nördlichste Region der App ist Dalarna, und weiter oben liefert der
+                # Server einzelne Riesengebiete (Torne-/Kalixälv) gar nicht vollständig aus.
+                # Ganz Schweden hat rund 4000 Natura-2000-Gebiete, die meisten davon im Süden
+                if want == "N2000" and len(feats) < 1500:
+                    raise RuntimeError(f"nur {len(feats)} Natura-2000-Gebiete geladen")
             except Exception as e:  # noqa: BLE001
                 if required:
                     raise
