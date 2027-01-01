@@ -9,7 +9,7 @@ import { CAT_INFO, EXTRA_LABELS, loadCamp, loadPois, poisAlongRoute, tentInfo, t
 import { accessText, badAccess, isUnreachable, stageTrack, trimAccess, type Access } from "./access";
 import { BOOKABLE, contactHtml, contactInline } from "./booking";
 import { budgetFor, rankSleep, shelterNear, sleepExtra, spotNote, waterLabel, type Candidate } from "./sleep";
-import { alternativesNear, inReach, planStages, toDayPlan, type DayPlan, type Stage } from "./stages";
+import { alternativesNear, fitToDays, inReach, planStages, toDayPlan, type DayPlan, type Stage } from "./stages";
 import { brouterRoute, parseGpx, PROFILE_INFO, toGpx, type RouteProfile } from "./route";
 import { appendPoint, assemble, fromPlan, insertPoint, markRoutedDirty, movePoint, pendingLegs, removePoint, type Editable } from "./legs";
 import { feasibleKm, headwind, smhiFireRisk, smhiForecast, windDirName, type WeatherHour } from "./weather";
@@ -19,7 +19,7 @@ import { compass, GRASS_HINT, MEADOW, MEADOW_HINT, RESERVE_HINT, loadGrid, loadT
 import { deletePack, downloadPack, isOnline, listPacks, type TilePack } from "./offline";
 import {
   exportPlanFile, importPlanFile, loadChecks, loadCustomItems, loadPeople, loadPlan, saveChecks, saveCustomItems,
-  savePeople, savePlan, type Person, type TourPlan,
+  addDays, daysInclusive, isIsoDate, savePeople, savePlan, syncTripDates, tripDays, type Person, type TourPlan,
 } from "./plan";
 import { load, save, saveQuiet } from "./store";
 import { connect, disconnect, getState, initSync, loadConfig, makeSyncCode, normalizeRepo, parseSyncCode, syncNow, type Conflict, type SyncConfig } from "./sync";
@@ -39,6 +39,8 @@ const S = {
   routePois: [] as RoutePoi[],
   stages: [] as Stage[],
   days: [] as DayPlan[],
+  /** Wunsch-km, mit denen die Etappen tatsächlich geplant sind (angehoben, wenn die Tage sonst nicht reichen) */
+  fitTargetKm: 0,
   visible: new Set<Cat>(["vindskydd", "lager", "camping", "stf", "badplats"]),
   nextCats: new Set<Cat>(["badplats", "wasser", "supermarkt", "vindskydd", "lager", "camping"]),
   pos: null as LonLat | null,
@@ -235,7 +237,12 @@ function recompute() {
   if (line.length > 1 && S.index) {
     S.cum = cumulativeKm(line);
     S.routePois = poisAlongRoute(S.index, line, 3, S.cum);
-    S.days = toDayPlan(planStages(line, S.cum, S.routePois, S.plan.settings, S.plan.pinned, sleepExtra(S.index), avoidIds()), S.plan.settings.restAfter);
+    const extra = sleepExtra(S.index), avoid = avoidIds();
+    const run = (st: typeof S.plan.settings) => toDayPlan(planStages(line, S.cum, S.routePois, st, S.plan.pinned, extra, avoid), st.restAfter);
+    // Die Reisedaten geben den Rahmen vor: reicht die Zeit nicht, plant die App längere Etappen (bis „höchstens“)
+    const fit = fitToDays(run, S.plan.settings, tripDays(S.plan));
+    S.days = fit.days;
+    S.fitTargetKm = fit.targetKm;
     // Etappen mit Kalendertag (inkl. Ruhetage), damit „Tag 10“ überall dieselbe Etappe meint
     S.stages = S.days.filter((d) => d.stage).map((d) => d.stage!);
   } else {
@@ -243,6 +250,7 @@ function recompute() {
     S.routePois = [];
     S.stages = [];
     S.days = [];
+    S.fitTargetKm = 0;
   }
   updateMap();
   scheduleAccess();
@@ -578,11 +586,17 @@ function renderPlanen(): string {
 
   if (hasRoute) {
     const st = p.settings;
-    const over = allDays > st.days;
+    const avail = tripDays(p);
+    const over = allDays > avail;
+    const dated = isIsoDate(p.startDate);
+    const lastDay = dated ? fmtDate(dateOfDay(allDays)) : "";
+    const raised = S.fitTargetKm > st.targetKm;
     html += `<h2>Etappen</h2><div class="card">
       <div class="fields">
-        <label class="wide">Starttag <input type="date" id="startDate" value="${esc(p.startDate ?? "")}"></label>
-        <label>Tage gesamt <input type="number" inputmode="numeric" id="sDays" min="1" max="60" value="${st.days}"></label>
+        <label>Erster Radtag <input type="date" id="startDate" value="${esc(p.startDate ?? "")}"></label>
+        ${dated
+          ? `<label>Letzter Radtag <input type="date" id="endDate" min="${esc(p.startDate!)}" max="${esc(addDays(p.startDate!, 59))}" value="${esc(p.endDate ?? "")}"></label>`
+          : `<label>Tage gesamt <input type="number" inputmode="numeric" id="sDays" min="1" max="60" value="${st.days}"></label>`}
         <label>Ruhetag nach … Fahrtagen <input type="number" inputmode="numeric" id="sRest" min="0" max="10" value="${st.restAfter}"></label>
         <label>km/Tag mindestens <input type="number" inputmode="numeric" id="sMin" min="5" max="150" value="${st.minKm}"></label>
         <label>km/Tag höchstens <input type="number" inputmode="numeric" id="sMax" min="5" max="200" value="${st.maxKm}"></label>
@@ -590,8 +604,10 @@ function renderPlanen(): string {
         <label>Warnen ab Hm/Tag <input type="number" inputmode="numeric" id="sMaxUp" min="50" step="50" value="${st.maxUp}"></label>
         <label>Warnen ab % Steigung <input type="number" inputmode="numeric" id="sSteep" min="2" max="20" value="${st.steepPct}"></label>
       </div>
-      <p>${rideDays} Fahrtage + ${allDays - rideDays} Ruhetage = <b class="${over ? "warn" : ""}">${allDays} Tage</b> von ${st.days}.
-      ${over ? `<span class="warn">Die Route ist für ${st.days} Tage zu lang: kürzen oder ein Stück mit dem Zug fahren.</span>` : `<span class="nowrap">${st.days - allDays} Puffertage übrig.</span>`}</p>
+      <p>${dated ? `Zeitraum ${esc(fmtDate(dateOfDay(1)))} bis ${esc(fmtDate(dateOfDay(avail)))}: <b>${avail} Tage</b>.<br>` : ""}
+      ${rideDays} Fahrtage + ${allDays - rideDays} Ruhetage = <b class="${over ? "warn" : ""}">${allDays} Tage</b> von ${avail}${lastDay ? `, am Ziel ${esc(lastDay)}` : "."}
+      ${over ? `<span class="warn">Die Route ist für ${avail} Tage zu lang, auch mit ${st.maxKm} km/Tag: „km/Tag höchstens“ erhöhen, weniger Ruhetage, kürzen oder ein Stück mit dem Zug fahren.</span>` : `<span class="nowrap">${avail - allDays === 1 ? "1 Puffertag" : `${avail - allDays} Puffertage`} übrig.</span>`}
+      ${raised && !over ? `<br><span class="warn">Damit die Route in die Tage passt, sind die Etappen auf etwa ${Math.round(S.fitTargetKm)} km/Tag geplant statt ${st.targetKm}.</span>` : ""}</p>
       <p class="muted">Höhenmeter zählen mit: ${st.hmPerKm} Hm ≈ 1 km mehr. ${p.pinned.length ? `${p.pinned.length} Schlafplatz/-plätze von Hand fixiert. <button class="btn small secondary" id="unpin">Zurücksetzen</button>` : ""}</p>
       <div class="row"><button class="btn secondary" id="sharePlan">Plan teilen</button><button class="btn secondary" id="importPlan">Plan importieren</button></div>
     </div>`;
@@ -697,7 +713,7 @@ function bindPlanen() {
   ["sDays", "sMin", "sMax", "sTarget", "sRest", "sMaxUp", "sSteep"].forEach((id) =>
     $(`#${id}`)?.addEventListener("change", async () => {
       const st = S.plan.settings;
-      st.days = Math.min(60, Math.max(1, Math.round(num("sDays")) || st.days));
+      if ($("#sDays")) st.days = Math.min(60, Math.max(1, Math.round(num("sDays")) || st.days));
       st.minKm = Math.min(150, Math.max(5, num("sMin") || st.minKm));
       st.maxKm = Math.max(st.minKm, num("sMax") || st.maxKm);
       st.targetKm = Math.min(st.maxKm, Math.max(st.minKm, num("sTarget") || st.targetKm));
@@ -710,8 +726,21 @@ function bindPlanen() {
     }),
   );
   $("#startDate")?.addEventListener("change", async (e) => {
-    S.plan.startDate = (e.target as HTMLInputElement).value;
+    const v = (e.target as HTMLInputElement).value;
+    // Start verschieben: Reisedauer bleibt gleich, das Enddatum wandert mit
+    const len = tripDays(S.plan);
+    S.plan = syncTripDates({ ...S.plan, startDate: v || undefined, endDate: isIsoDate(v) ? addDays(v, len - 1) : undefined, settings: { ...S.plan.settings, days: len } });
     await savePlan(S.plan);
+    recompute();
+    render();
+  });
+  $("#endDate")?.addEventListener("change", async (e) => {
+    const v = (e.target as HTMLInputElement).value;
+    if (!isIsoDate(v) || !isIsoDate(S.plan.startDate)) return render();
+    if (daysInclusive(S.plan.startDate, v) < 1) toast("Das Ende liegt vor dem Start");
+    S.plan = syncTripDates({ ...S.plan, endDate: v });
+    await savePlan(S.plan);
+    recompute();
     render();
   });
   $("#unpin")?.addEventListener("click", async () => { S.plan.pinned = []; await savePlan(S.plan); recompute(); render(); });
@@ -1496,7 +1525,7 @@ async function scheduleReminders() {
     const pending = await LocalNotifications.getPending();
     if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
     const n: any[] = [];
-    const days = Math.max(S.plan.settings.days, S.days.length);
+    const days = Math.max(tripDays(S.plan), S.days.length);
     for (let d = 1; d <= days; d++) {
       const date = dateOfDay(d)!;
       const morning = new Date(date); morning.setHours(8, 30, 0, 0);

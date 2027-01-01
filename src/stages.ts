@@ -235,3 +235,32 @@ export function alternativesNear(routePois: RoutePoi[], km: number, rangeKm = 12
     .filter((r) => isSleepSpot(r.poi) && inReach(r.poi, r.offKm, corridorKm) && Math.abs(r.alongKm - km) <= rangeKm)
     .sort((a, b) => Math.abs(a.alongKm - km) - Math.abs(b.alongKm - km));
 }
+
+export interface FitResult {
+  days: DayPlan[];
+  /** Tatsächlich verwendete Wunsch-km pro Tag */
+  targetKm: number;
+  /** Passt der Plan in die verfügbaren Tage? */
+  fits: boolean;
+}
+
+/**
+ * Plant so, dass die Route in die verfügbaren Tage (Start- bis Enddatum, inkl. Ruhetage) passt:
+ * reicht die Zeit mit den Wunsch-km nicht, werden sie schrittweise bis „höchstens“ angehoben.
+ * Passt es schon, bleibt alles wie gewünscht (übrige Tage sind Puffer).
+ */
+export function fitToDays(run: (s: StageSettings) => DayPlan[], settings: StageSettings, available: number): FitResult {
+  let days = run(settings);
+  if (days.length <= available || !(available > 0)) return { days, targetKm: settings.targetKm, fits: days.length <= available };
+  let best: FitResult = { days, targetKm: settings.targetKm, fits: false };
+  for (let t = settings.targetKm + 2; t <= settings.maxKm + 1e-9; t += 2) {
+    days = run({ ...settings, targetKm: t });
+    if (days.length < best.days.length) best = { days, targetKm: t, fits: false };
+    if (days.length <= available) return { days, targetKm: t, fits: true };
+  }
+  if (settings.maxKm > settings.targetKm && best.targetKm !== settings.maxKm) {
+    days = run({ ...settings, targetKm: settings.maxKm });
+    if (days.length < best.days.length) best = { days, targetKm: settings.maxKm, fits: days.length <= available };
+  }
+  return best;
+}

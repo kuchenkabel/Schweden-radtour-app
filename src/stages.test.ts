@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cumulativeKm, type LonLat } from "./geo";
 import { PoiIndex, poisAlongRoute } from "./pois";
-import { planStages, toDayPlan } from "./stages";
+import { DEFAULT_SETTINGS, fitToDays, planStages, toDayPlan } from "./stages";
 
 // Gerade Route nach Norden, ca. 300 km, Punkte alle ~1 km
 const line: LonLat[] = [];
@@ -83,5 +83,34 @@ describe("Zelt-Erlaubnis", () => {
     const days = toDayPlan(st, 2);
     const w = days.find((d) => d.type === "ride" && d.stage!.day === 2)!.stage!.warnings;
     expect(w.some((x) => x.includes("anfragen"))).toBe(true);
+  });
+});
+
+describe("Etappen passend zum Reisezeitraum", () => {
+  const pts: [string, number][] = [];
+  for (let km = 5; km < 300; km += 4) pts.push(["camping", km]);
+  const rp = poisAlongRoute(index(pts), line, 2, cum);
+  const st = { ...DEFAULT_SETTINGS, minKm: 25, targetKm: 30, maxKm: 60, restAfter: 0 };
+  const run = (s: typeof st) => toDayPlan(planStages(line, cum, rp, s), s.restAfter);
+
+  it("lässt den Plan unverändert, wenn die Tage reichen", () => {
+    const f = fitToDays(run, st, 21);
+    expect(f.fits).toBe(true);
+    expect(f.targetKm).toBe(30);
+    expect(f.days.length).toBe(run(st).length);
+  });
+  it("hebt die Wunsch-km an, bis die Route in die Tage passt", () => {
+    const normal = run(st).length;
+    const f = fitToDays(run, st, 7);
+    expect(normal).toBeGreaterThan(7);
+    expect(f.fits).toBe(true);
+    expect(f.days.length).toBeLessThanOrEqual(7);
+    expect(f.targetKm).toBeGreaterThan(30);
+    expect(f.targetKm).toBeLessThanOrEqual(60);
+  });
+  it("meldet, wenn es selbst mit „höchstens“ nicht passt", () => {
+    const f = fitToDays(run, st, 2);
+    expect(f.fits).toBe(false);
+    expect(f.days.length).toBeGreaterThan(2);
   });
 });
