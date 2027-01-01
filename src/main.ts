@@ -6,6 +6,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import { Share } from "@capacitor/share";
 import { bboxOf, climb, cumulativeKm, haversineKm, indexAtKm, projectOnLine, type LonLat } from "./geo";
 import { CAT_INFO, EXTRA_LABELS, loadCamp, loadPois, poisAlongRoute, tentInfo, type Cat, type Poi, type PoiIndex, type RoutePoi } from "./pois";
+import { BOOKABLE, contactHtml, contactInline } from "./booking";
 import { budgetFor, rankSleep, sleepExtra, waterLabel, type Candidate } from "./sleep";
 import { alternativesNear, planStages, toDayPlan, type DayPlan, type Stage } from "./stages";
 import { brouterRoute, parseGpx, PROFILE_INFO, toGpx, type RouteProfile } from "./route";
@@ -529,6 +530,7 @@ function dayCard(d: DayPlan): string {
     <div class="row between"><b>Tag ${s.day} <span class="muted">${date}</span></b><b>${km(s.km)}</b></div>
     <div class="muted">↗ ${s.up} Hm ↘ ${s.down} Hm · km ${Math.round(s.fromKm)}–${Math.round(s.toKm)}</div>
     <div>🌙 ${s.end ? `${CAT_INFO[s.end.cat].icon} ${esc(poiName(s.end))}${s.endOffKm > 0.3 ? ` <span class="muted">(${km(s.endOffKm, 1)} abseits)</span>` : ""}${waterLabel(s.end, S.index) ? ` <span class="muted">· 💧 ${esc(waterLabel(s.end, S.index))}</span>` : ""}` : "Ziel"}</div>
+    ${s.end && BOOKABLE.has(s.end.cat) ? `<div style="font-size:13px;padding-left:22px">${contactInline(s.end, esc)}</div>` : ""}
     ${s.lunch ? `<div>🍽️ Mittag: 🏊 ${esc(poiName(s.lunch))}</div>` : ""}
     ${elevationSvg(s)}
     ${s.warnings.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join("")}
@@ -956,6 +958,8 @@ const SHELTER_TYPES: Record<string, string> = {
 };
 
 const HIDDEN_EXTRAS = new Set(["ver", "vsrc", "neu"]);
+/** Bei buchbaren Plätzen stehen diese Angaben im Block „Buchen & Kontakt“. */
+const CONTACT_KEYS = new Set(["web", "tel", "em", "book"]);
 
 /** Hinweis, ob ein Vindskydd von einer zweiten Quelle bestätigt ist. */
 function verifyBadge(p: Poi): string {
@@ -969,7 +973,7 @@ function verifyBadge(p: Poi): string {
 
 function showPoi(p: Poi) {
   const rows = p.cat === "zeltplatz" ? "" : Object.entries(p.x)
-    .filter(([k]) => !HIDDEN_EXTRAS.has(k))
+    .filter(([k]) => !HIDDEN_EXTRAS.has(k) && !(BOOKABLE.has(p.cat) && CONTACT_KEYS.has(k)))
     .map(([k, v]) => {
       const label = EXTRA_LABELS[k] ?? k;
       if (k === "typ") v = SHELTER_TYPES[v] ?? v;
@@ -1007,6 +1011,7 @@ function showPoi(p: Poi) {
     `<h3>${CAT_INFO[p.cat].icon} ${esc(poiName(p))}</h3><p class="muted">${esc(CAT_INFO[p.cat].label)}${dist}</p>
     ${hint}
     ${camp}
+    ${contactHtml(p, esc)}
     ${p.cat === "zeltplatz" ? "" : rows ? `<table>${rows}</table>` : `<p class="muted">Keine weiteren Angaben in OpenStreetMap.</p>`}
     ${p.cat === "vindskydd" || p.cat === "unterstand" || p.cat === "huette" || p.cat === "zeltplatz" ? `<p><a href="${sat}" target="_blank">Luftbild ansehen (online)</a></p>` : ""}
     <div class="row" style="margin-top:10px"><a class="btn" href="geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}(${encodeURIComponent(poiName(p))})">Navigieren</a>

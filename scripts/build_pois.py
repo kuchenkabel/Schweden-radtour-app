@@ -23,7 +23,8 @@ CAT_INDEX = {c: i for i, c in enumerate(CATS)}
 # Tags, die in der App angezeigt werden (Kurzschlüssel spart Platz).
 EXTRA_TAGS = {
     "opening_hours": "oh", "website": "web", "contact:website": "web", "phone": "tel",
-    "contact:phone": "tel", "operator": "op", "fee": "fee", "drinking_water": "dw",
+    "contact:phone": "tel", "email": "em", "contact:email": "em", "url": "web",
+    "reservation:website": "book", "booking": "book", "contact:booking": "book", "operator": "op", "fee": "fee", "drinking_water": "dw",
     "toilets": "wc", "shower": "sh", "washing_machine": "wm", "reservation": "res",
     "tents": "tent", "capacity": "cap", "fireplace": "fire", "bicycle": "bike",
     "wheelchair": "rs", "description": "desc", "access": "acc",
