@@ -33,7 +33,7 @@ Work on a branch, open a PR, merge to `main`. A merge to `main` triggers:
 
 `apk.yml` is currently **manual only** (`workflow_dispatch`): until the field phase, planning happens in the WebApp and no APK is built or released unless the user asks. Do not restore its push trigger on your own. When run, it publishes a signed APK to `apk-latest` (fails if not signed with the fixed release key, see `docs/SIGNIEREN.md`), then `smoketest.yml` runs it in an emulator (`scripts/smoketest_prefs.py` seeds a test plan; the app's `selftest()` downloads the region named in prefs key `selftestDownload`).
 
-Data workflows publish to releases that the app downloads at runtime: `data.yml` (POIs from OSM, monthly → `data-latest`), `camp.yml` (Zeltplatz-Kandidaten / Eignungskarten), `tiles.yml` (PMTiles per region → `tiles-latest`, manual), `route.yml` (BRouter routes from `routes/*.json` → `route-latest`).
+Data workflows publish to releases that the app downloads at runtime: `data.yml` (POIs from OSM, monthly → `data-latest`), `camp.yml` (Zeltplatz-Kandidaten / Eignungskarten; staged: PR = only Halland without publishing, merge = regions of the planned route, all of Sweden only via manual dispatch with empty `regions` after checking, or monthly), `tiles.yml` (PMTiles per region → `tiles-latest`, manual), `route.yml` (BRouter routes from `routes/*.json` → `route-latest`).
 
 ## Architecture
 

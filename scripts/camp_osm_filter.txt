@@ -1,0 +1,11 @@
+# OSM-Objekte für die Zeltplatz-Suche (osmium tags-filter), siehe camp.yml und build_camp.py
+w/highway
+w/waterway=stream,ditch,drain,river,canal,brook,tidal_channel
+wa/landuse
+wa/leisure
+wa/natural=wetland
+wa/tourism=camp_site,caravan_site
+wa/amenity=parking
+wa/military
+wa/aeroway=aerodrome
+wa/boundary=national_park,protected_area

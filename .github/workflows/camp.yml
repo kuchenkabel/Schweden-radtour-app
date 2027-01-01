@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       regions:
-        description: "Regionen (Komma-getrennt, leer = alle)"
+        description: "Regionen (Komma-getrennt, leer = ganz Schweden)"
         required: false
         default: ""
       probe:
@@ -18,11 +18,13 @@ on:
     paths:
       - scripts/build_camp.py
       - scripts/fetch_protected.py
+      - scripts/camp_osm_filter.txt
       - .github/workflows/camp.yml
   pull_request:
     paths:
       - scripts/build_camp.py
       - scripts/fetch_protected.py
+      - scripts/camp_osm_filter.txt
       - .github/workflows/camp.yml
 
 permissions:
@@ -44,8 +46,9 @@ jobs:
           pip install numpy scipy rasterio shapely pyproj fabdem
       - name: Regionen lesen
         env:
-            # Bei Pull Requests nur eine Region der geplanten Route als Test
-          WANT: ${{ github.event_name == 'pull_request' && 'halland' || inputs.regions }}
+          # Stufen: Pull Request = eine Testregion (ohne Veröffentlichung), Merge = nur die Regionen der
+          # geplanten Route, ganz Schweden erst nach Prüfung von Hand (leeres Feld) oder beim Monatslauf
+          WANT: ${{ github.event_name == 'pull_request' && 'halland' || github.event_name == 'push' && 'skane,halland,bohuslan,vastergotland' || inputs.regions }}
         run: |
           python3 - <<'PY' > regions.txt
           import os, re
@@ -57,11 +60,26 @@ jobs:
                   print(rid, bbox)
           PY
           cat regions.txt
+          echo "MONTH=$(date +%Y-%m)" >> "$GITHUB_ENV"
+      # Die Downloads dauern länger als das Rechnen: einmal im Monat neu, sonst aus dem Zwischenspeicher
+      - name: Zwischenspeicher Marktäckedata
+        uses: actions/cache@v4
+        with:
+          path: nmd.zip
+          key: camp-nmd-2023-v2_1
+      - name: Zwischenspeicher OSM und Schutzgebiete
+        id: src
+        uses: actions/cache@v4
+        with:
+          path: |
+            filtered.osm.pbf
+            protected.geojsonseq
+          key: camp-src-${{ env.MONTH }}-${{ hashFiles('scripts/camp_osm_filter.txt', 'scripts/fetch_protected.py') }}
       - name: Marktäckedata (NMD 2023, Naturvårdsverket) laden
         run: |
-          curl -sSfL -o nmd.zip https://geodata.naturvardsverket.se/nedladdning/marktacke/NMD2023/Basskikt_v2_x/NMD2023_basskikt_v2_1.zip
+          [ -f nmd.zip ] || curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o nmd.zip https://geodata.naturvardsverket.se/nedladdning/marktacke/NMD2023/Basskikt_v2_x/NMD2023_basskikt_v2_1.zip
           ls -lh nmd.zip
-          unzip -o nmd.zip -d nmd && rm nmd.zip
+          unzip -o nmd.zip -d nmd
           find nmd -type f | head -20
           TIF=$(find nmd -iname '*.tif' | head -1)
           gdalinfo "$TIF" | head -30
@@ -86,19 +104,16 @@ jobs:
           gdalbuildvrt dem.vrt dem/*.tif
           du -sh dem
       - name: OSM-Extrakt Schweden laden und filtern
+        if: steps.src.outputs.cache-hit != 'true'
         run: |
           # Geofabrik ist ab und zu kurz weg: erst warten, dann Ersatzserver (OSM Frankreich)
           curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o sweden.osm.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf \
             || curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o sweden.osm.pbf https://download.openstreetmap.fr/extracts/europe/sweden-latest.osm.pbf
-          osmium tags-filter sweden.osm.pbf \
-            w/highway w/waterway=stream,ditch,drain,river,canal,brook,tidal_channel \
-            wa/landuse wa/leisure wa/natural=wetland wa/tourism=camp_site,caravan_site \
-            wa/amenity=parking wa/military wa/aeroway=aerodrome \
-            wa/boundary=national_park,protected_area \
-            -o filtered.osm.pbf
+          osmium tags-filter sweden.osm.pbf --expressions=scripts/camp_osm_filter.txt -o filtered.osm.pbf
           rm sweden.osm.pbf
           ls -lh filtered.osm.pbf
       - name: Amtliche Schutzgebiete (Naturvårdsverket) laden
+        if: steps.src.outputs.cache-hit != 'true'
         run: |
           python3 scripts/fetch_protected.py protected.geojsonseq
           ls -lh protected.geojsonseq
@@ -159,9 +174,22 @@ jobs:
           PY
       - name: Zusammenführen
         run: |
-          if [ -n "${{ inputs.regions }}" ]; then
-            # Teil-Lauf: vorhandene Datei aus dem Release mit einbeziehen
-            gh release download data-latest -p camp-regions.tar.gz -O old.tar.gz 2>/dev/null && tar xzf old.tar.gz -C out --skip-old-files || true
+          if [ "$(wc -l < regions.txt)" -lt "$(grep -cE 'id: "[a-z]+", name: ' src/regions.ts)" ]; then
+            # Teil-Lauf: übrige Regionen aus dem Release übernehmen, aber ohne Punkte im neu gerechneten
+            # Gebiet (Regionen überlappen, sonst kämen dort alte Kandidaten zurück)
+            mkdir -p keep && gh release download data-latest -p camp-regions.tar.gz -O old.tar.gz && tar xzf old.tar.gz -C keep
+            python3 - <<'PY'
+          import glob, json, os
+          boxes = [tuple(map(float, l.split()[1].split(","))) for l in open("regions.txt")]
+          for f in glob.glob("keep/*.json"):
+              ziel = os.path.join("out", os.path.basename(f))
+              if os.path.exists(ziel):
+                  continue
+              pts = json.load(open(f))
+              rest = [p for p in pts if not any(w <= p[2] / 1e5 <= e and s <= p[1] / 1e5 <= n for w, s, e, n in boxes)]
+              json.dump(rest, open(ziel, "w"), separators=(",", ":"))
+              print(f"{os.path.basename(f)}: {len(rest)} von {len(pts)} Punkten übernommen")
+          PY
           fi
           python3 scripts/build_camp.py merge --out camp-sweden.json out/*.json
           gzip -9 -k camp-sweden.json
