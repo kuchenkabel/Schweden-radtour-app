@@ -38,13 +38,16 @@ export function waterPenalty(p: Poi, index: PoiIndex | null): number {
   return 3;
 }
 
+const RESERVE_PENALTY = 10;
+
 /** Zuschlag/Bonus für Zeltplatz-Kandidaten nach Score (schöne, ruhige Stellen zuerst). */
 export function qualityPenalty(p: Poi): number {
   // Campingplatz mit bestätigter Zelt-Erlaubnis bevorzugen
   if (tentInfo(p) === "unbekannt") return 1;
   if (p.cat !== "zeltplatz") return 0;
   const sc = Number(p.x.sc) || 60;
-  return -Math.max(0, Math.min(2, (sc - 60) / 10));
+  // Im Schutzgebiet ist Zelten oft verboten: nicht von selbst vorschlagen, solange es etwas anderes gibt
+  return (p.x.res ? RESERVE_PENALTY : 0) - Math.max(0, Math.min(2, (sc - 60) / 10));
 }
 
 /** Offene Stelle (Wiese, Gras, Heide) statt Wald? */

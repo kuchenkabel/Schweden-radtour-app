@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetFor, rankSleep, spotNote, waterPenalty, wildBonus } from "./sleep";
+import { budgetFor, qualityPenalty, rankSleep, spotNote, waterPenalty, wildBonus } from "./sleep";
 import { PoiIndex, type Poi } from "./pois";
 
 const poi = (id: number, cat: Poi["cat"], x: Record<string, string> = {}): Poi => ({ id, cat, lon: 13, lat: 56, name: "n" + id, x });
@@ -13,6 +13,10 @@ describe("Schlafplätze", () => {
     expect(wildBonus(wiese, null)).toBeLessThan(wildBonus(wald, null));
     expect(wildBonus({ ...wiese, id: 903 }, idx)).toBeLessThan(wildBonus({ ...wiese, id: 904, lat: 57 }, idx));
     expect(spotNote({ ...wiese, id: 905 }, idx)).toBe("🌾 Wiese · ⛺ Schutzhütte/Zeltplatz in 200 m");
+  });
+  it("Wildplatz im Schutzgebiet wird nicht von selbst bevorzugt, auch nicht als Wiese", () => {
+    const wald = poi(910, "zeltplatz", { gr: "Kiefernwald", sc: "60" }), wiese = poi(911, "zeltplatz", { gr: "Wiese/offenes Gras", sc: "80", res: "1" });
+    expect(qualityPenalty(wiese) + wildBonus(wiese, null)).toBeGreaterThan(qualityPenalty(wald) + wildBonus(wald, null));
   });
   it("Wasser: Zeltplatz am See besser als ohne Wasser, Campingplatz neutral", () => {
     expect(waterPenalty(poi(1, "zeltplatz", { wa: "40" }), null)).toBeLessThan(0);
