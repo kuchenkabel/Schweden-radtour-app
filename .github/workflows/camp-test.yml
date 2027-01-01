@@ -83,7 +83,7 @@ jobs:
           echo "DEMFILE=dem.vrt" >> "$GITHUB_ENV"
       - name: OSM laden und ausschneiden
         run: |
-          curl -sSfL -o src.osm.pbf "$OSM"
+          curl -sSfL --retry 10 --retry-delay 60 --retry-all-errors -o src.osm.pbf "$OSM"
           ext=$(python3 -c "w,s,e,n=map(float,'$BBOX'.split(','));print(f'{w-0.15},{s-0.1},{e+0.15},{n+0.1}')")
           # erst filtern, dann ausschneiden: so kann "smart" Schutzgebiets-Relationen
           # (oft type=boundary statt multipolygon) vollständig übernehmen, auch wenn sie
