@@ -1,3 +1,4 @@
+import type { PinRef } from "./official";
 import type { LonLat } from "./geo";
 import type { RouteProfile } from "./route";
 import { DEFAULT_SETTINGS, type StageSettings } from "./stages";
@@ -29,6 +30,8 @@ export interface TourPlan {
   profile?: RouteProfile;
   settings: StageSettings;
   pinned: number[];
+  /** Lage der fixierten Plätze, weil sich ids mit jedem Datenupdate verschieben */
+  pinnedAt?: PinRef[];
   /** Erledigte Etappen (Tag-Nr.) */
   done: number[];
   updated: string;
@@ -97,6 +100,7 @@ export function normalizePlan(p: Partial<TourPlan> | null | undefined): TourPlan
     legFixed: Array.isArray(p.legFixed) ? p.legFixed : undefined,
     profile: p.profile === "trekking" || p.profile === "familie-flach" || p.profile === "familie-ruhig" ? p.profile : "familie",
     pinned: arr(p.pinned, []),
+    pinnedAt: arr(p.pinnedAt, []),
     done: arr(p.done, []),
     settings: { ...DEFAULT_SETTINGS, ...(p.settings && typeof p.settings === "object" ? p.settings : {}) },
     // Alter Plan ohne Enddatum: aus „Tage gesamt“ ableiten (nicht das Standard-Enddatum übernehmen)

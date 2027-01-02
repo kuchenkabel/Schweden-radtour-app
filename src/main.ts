@@ -15,13 +15,14 @@ import { appendPoint, assemble, fromPlan, insertPoint, markRoutedDirty, movePoin
 import { feasibleKm, headwind, smhiFireRisk, smhiForecast, windDirName, type WeatherHour } from "./weather";
 import { compareRegions, REGIONS, type Region } from "./regions";
 import { BLANK_STYLE, createMap, offlineStyle, ONLINE_STYLE, type MapView, type SatOptions } from "./map";
-import { compass, GRASS_HINT, MEADOW, MEADOW_HINT, RESERVE_HINT, loadGrid, loadTestRegions, regionFor, scan, type ScanResult } from "./eignung";
+import { cellAt, decodeCell, compass, GRASS_HINT, MEADOW, MEADOW_HINT, RESERVE_HINT, loadGrid, loadTestRegions, regionFor, scan, type ScanResult } from "./eignung";
 import { deletePack, downloadPack, isOnline, listPacks, type TilePack } from "./offline";
 import {
   exportPlanFile, importPlanFile, loadChecks, loadCustomItems, loadPeople, loadPlan, saveChecks, saveCustomItems,
   addDays, daysInclusive, isIsoDate, savePeople, savePlan, syncTripDates, tripDays, type Person, type TourPlan,
 } from "./plan";
 import { load, save, saveQuiet } from "./store";
+import { applyLagerplaetze, forbiddenInReserve, needsReserveCheck, resolvePins } from "./official";
 import { connect, disconnect, getState, initSync, loadConfig, makeSyncCode, normalizeRepo, parseSyncCode, syncNow, type Conflict, type SyncConfig } from "./sync";
 import { PACKLISTE, VOR_DER_TOUR, type CheckGroup } from "./content/checklists";
 import { buildSummary, summaryOutdated } from "./summary";
@@ -68,6 +69,8 @@ const S = {
   /** Berechnete Zufahrten zu Schlafplätzen (Schlüssel: accessKey) */
   access: {} as Record<string, Access>,
   accessBusy: false,
+  /** Liegt ein Schlafplatz im Schutzgebiet? (Schlüssel: accessKey, aus der Eignungskarte) */
+  reserve: {} as Record<string, boolean>,
   /** Test-Modus: Position, Uhrzeit und gefahrene km von Hand setzen */
   fake: { on: false, picking: false, time: "14:00", km: 20 },
   /** Umkreis (km) für offizielle Alternativen zum geplanten Schlafplatz */
@@ -240,6 +243,7 @@ function recompute() {
   const line = S.plan.line;
   if (line.length > 1 && S.index) {
     S.cum = cumulativeKm(line);
+    rememberPins();
     S.routePois = withPinned(poisAlongRoute(S.index, line, 3, S.cum), S.index, line, S.cum, S.plan.pinned);
     const extra = sleepExtra(S.index), avoid = avoidIds();
     const run = (st: typeof S.plan.settings) => toDayPlan(planStages(line, S.cum, S.routePois, st, S.plan.pinned, extra, avoid), st.restAfter);
@@ -258,6 +262,60 @@ function recompute() {
   }
   updateMap();
   scheduleAccess();
+  checkReserves();
+}
+
+/** Fixierte Plätze über ihre Lage wiederfinden und die Lage im Plan festhalten. */
+function rememberPins() {
+  if (!S.index) return;
+  const r = resolvePins(S.plan.pinned, S.plan.pinnedAt ?? [], S.index);
+  const changed = JSON.stringify([r.pinned, r.refs]) !== JSON.stringify([S.plan.pinned, S.plan.pinnedAt ?? []]);
+  S.plan.pinned = r.pinned;
+  S.plan.pinnedAt = r.refs;
+  // Ohne Sync-Meldung: am Plan selbst hat sich nichts geändert
+  if (changed) saveQuiet("plan", S.plan).catch((e) => console.log(`[plan] ${(e as Error).message}`));
+}
+
+const inReserve = (p: Poi) => p.x.res === "1" || !!S.reserve[accessKey(p)];
+const forbidden = (p: Poi) => forbiddenInReserve(p, inReserve(p));
+
+let reserveBusy = false;
+/** Ohne Ergebnis geprüfte Plätze (Karte fehlt): in dieser Sitzung nicht erneut laden. */
+const reserveFailed = new Set<string>();
+/** Prüft Vindskydd, die als Schlafplatz geplant sind, gegen die Schutzgebiete der Eignungskarte (nur WebApp: großer Download). */
+async function checkReserves() {
+  if (reserveBusy || Capacitor.isNativePlatform()) return;
+  const open = () => S.stages.map((s) => s.end).find((p): p is Poi => {
+    if (!p || !needsReserveCheck(p) || p.x.res === "1") return false;
+    const k = accessKey(p);
+    return S.reserve[k] === undefined && !reserveFailed.has(k);
+  });
+  reserveBusy = true;
+  let hit = false;
+  for (let p = open(); p; p = open()) {
+    const key = accessKey(p);
+    try {
+      const reg = regionFor(p.lon, p.lat);
+      const v = reg ? cellAt(await loadGrid(reg.id), p.lon, p.lat) : null;
+      S.reserve[key] = v !== null && decodeCell(v).reserve;
+      hit ||= S.reserve[key];
+    } catch (e) {
+      reserveFailed.add(key);
+      console.log(`[schutzgebiet] ${(e as Error).message}`);
+    }
+  }
+  reserveBusy = false;
+  if (!hit) return;
+  // Verbotene Plätze fliegen raus; recompute() prüft den Ersatz danach ebenfalls
+  recompute();
+  if ((S.tab === "planen" || S.tab === "unterwegs") && !panel().contains(document.activeElement)) render();
+}
+
+function reserveHtml(s: Stage): string {
+  if (!s.end || !needsReserveCheck(s.end) || !inReserve(s.end)) return "";
+  return `<div class="warn" style="font-size:13px;padding-left:22px">⚠ ${forbidden(s.end)
+    ? "Naturreservat Fegen: Übernachten nur auf den offiziellen Lagerplätzen erlaubt. Bitte einen anderen Platz wählen."
+    : "Schutzgebiet: Übernachten ist oft nur auf ausgewiesenen Plätzen erlaubt. Vorschriften des Gebiets prüfen."}</div>`;
 }
 
 // ---------- Zufahrt zum Schlafplatz ----------
@@ -276,6 +334,7 @@ function accessOf(p: Poi | null | undefined): Access | undefined {
 function avoidIds(): Set<number> {
   const out = new Set<number>();
   for (const r of S.routePois) {
+    if (forbidden(r.poi)) out.add(r.poi.id);
     if (r.poi.cat !== "zeltplatz") continue;
     const a = accessOf(r.poi);
     if (a && badAccess(r.poi, a)) out.add(r.poi.id);
@@ -657,10 +716,11 @@ function elevationSvg(s: Stage): string {
 /** Eine Zeile unter dem Schlafplatz: die nächsten offiziellen Plätze im Umkreis (tippen öffnet die Auswahl). */
 function altHint(s: Stage): string {
   if (!s.end) return "";
-  const near = officialNearStage(s, S.altRadius);
+  const radius = altRadiusFor(s);
+  const near = officialNearStage(s, radius).filter((a) => !a.poi.x.boat && !forbidden(a.poi));
   if (!near.length) return "";
   const top = near.slice(0, 3).map((a) => `${CAT_INFO[a.poi.cat].icon} ${km(a.km, 1)}`).join(" · ");
-  return `<div class="muted click" data-move="${s.day}" style="font-size:13px;padding-left:22px">Alternativen im Umkreis ${S.altRadius} km: ${top}${near.length > 3 ? ` · +${near.length - 3}` : ""} ›</div>`;
+  return `<div class="muted click" data-move="${s.day}" style="font-size:13px;padding-left:22px">Alternativen im Umkreis ${radius} km: ${top}${near.length > 3 ? ` · +${near.length - 3}` : ""} ›</div>`;
 }
 
 function dayCard(d: DayPlan): string {
@@ -673,6 +733,7 @@ function dayCard(d: DayPlan): string {
     <div class="muted">↗ ${s.up} Hm ↘ ${s.down} Hm · km ${Math.round(s.fromKm)}–${Math.round(s.toKm)}</div>
     <div>🌙 ${s.end ? `${CAT_INFO[s.end.cat].icon} ${esc(poiName(s.end))}${s.endOffKm > 0.3 ? ` <span class="muted">(${km(s.endOffKm, 1)} abseits)</span>` : ""}${waterLabel(s.end, S.index) ? ` <span class="muted">· 💧 ${esc(waterLabel(s.end, S.index))}</span>` : ""}${spotNote(s.end, S.index) ? ` <span class="muted">· ${esc(spotNote(s.end, S.index))}</span>` : ""}` : "Ziel"}</div>
     ${accessHtml(s)}
+    ${reserveHtml(s)}
     ${altHint(s)}
     ${s.end && BOOKABLE.has(s.end.cat) ? `<div style="font-size:13px;padding-left:22px">${contactInline(s.end, esc)}</div>` : ""}
     ${s.lunch ? `<div>🍽️ Mittag: 🏊 ${esc(poiName(s.lunch))}</div>` : ""}
@@ -858,6 +919,7 @@ async function pickStageEnd(s: Stage, id: number) {
     return !rp || rp.alongKm <= s.fromKm || rp.alongKm >= s.toKm + 15;
   });
   S.plan.pinned.push(id);
+  rememberPins();
   S.extraPois = [];
   await savePlan(S.plan);
   closeSheet();
@@ -869,8 +931,9 @@ async function pickStageEnd(s: Stage, id: number) {
 function officialNote(p: Poi): string {
   if (p.cat === "vindskydd") return p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "⚪ nur OSM";
   if (p.cat === "camping") return tentInfo(p) === "ja" ? "Zelte erlaubt" : "Zelte nicht eingetragen";
+  if (p.x.boat) return "🛶 nur übers Wasser erreichbar";
   if (p.cat === "lager") {
-    const src = p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "";
+    const src = p.x.off ? "✅ offiziell" : p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "";
     return [src, p.x.fee && p.x.fee !== "no" ? "Gebühr" : ""].filter(Boolean).join(" · ");
   }
   return "";
@@ -886,27 +949,31 @@ function officialNearStage(s: Stage, radius: number) {
     .filter((a) => !(a.poi.cat === end.cat && a.km < 0.15));
 }
 
-function moveStageEnd(day: number) {
+/** Darf der Platz nicht genutzt werden, liegt der nächste offizielle oft weiter weg. */
+const altRadiusFor = (s: Stage) => (s.end && forbidden(s.end) ? 10 : S.altRadius);
+
+function moveStageEnd(day: number, radiusKm?: number) {
   const s = S.stages.find((x) => x.day === day);
   if (!s || !s.end) return;
   const alts = alternativesNear(S.routePois, s.toKm, 15, S.plan.settings.sleepCorridorKm);
-  const near = officialNearStage(s, S.altRadius);
+  const radius = radiusKm ?? altRadiusFor(s);
+  const near = officialNearStage(s, radius).filter((a) => !forbidden(a.poi));
   const stageLen = (alongKm: number, offKm: number) => alongKm - s.fromKm + offKm;
   const officialList = near.length
     ? near.map((a) => {
-        const canPick = a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
+        const canPick = !a.poi.x.boat && a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
         const note = officialNote(a.poi);
         return `<div class="list-item click" data-info="${a.poi.id}"><span class="ico">${CAT_INFO[a.poi.cat].icon}</span>
         <div class="main"><b>${esc(poiName(a.poi))}</b><div class="muted">${esc(CAT_INFO[a.poi.cat].label)}${note ? ` · ${esc(note)}` : ""}</div>
         <div class="muted">${km(a.km, 1)} vom geplanten Platz · ${km(a.offKm, 1)} abseits der Route${canPick ? ` · Etappe ${km(stageLen(a.alongKm, a.offKm))}` : ""}</div></div>
         ${canPick ? `<button class="btn small" data-pick="${a.poi.id}">Nehmen</button>` : ""}</div>`;
       }).join("")
-    : `<p class="muted">Kein offizieller Zeltplatz, Vindskydd oder Campingplatz im Umkreis von ${S.altRadius} km.</p>`;
+    : `<p class="muted">Kein offizieller Zeltplatz, Vindskydd oder Campingplatz im Umkreis von ${radius} km.</p>`;
   openSheet(
     `<h3>Schlafplatz für Tag ${day}</h3><p class="muted">Aktuell: ${CAT_INFO[s.end.cat].icon} ${esc(poiName(s.end))}.</p>
     <h4>Offizielle Plätze im Umkreis</h4>
     <p class="muted">Zeltplätze, Vindskydd, Campingplätze und Hütten rund um den geplanten Platz, auch abseits der Route. Entfernungen in Luftlinie; den fahrbaren Weg dorthin berechnet die App nach „Nehmen“ (Zufahrt, braucht Internet).</p>
-    <div class="row">${ALT_RADII.map((r) => `<button class="btn small ${r === S.altRadius ? "" : "secondary"}" data-radius="${r}">${r} km</button>`).join("")}
+    <div class="row">${ALT_RADII.map((r) => `<button class="btn small ${r === radius ? "" : "secondary"}" data-radius="${r}">${r} km</button>`).join("")}
     ${near.length ? `<button class="btn small secondary" id="altMap">Auf der Karte zeigen</button>` : ""}</div>
     ${officialList}
     <h4>Entlang der Route (±15 km)</h4>
@@ -928,7 +995,7 @@ function moveStageEnd(day: number) {
         it.addEventListener("click", () => {
           const a = near.find((x) => x.poi.id === Number(it.dataset.info));
           if (!a) return;
-          const canPick = a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
+          const canPick = !a.poi.x.boat && a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
           showPoi(a.poi, canPick ? { label: `Als Schlafplatz für Tag ${day} nehmen`, onPick: () => pickStageEnd(s, a.poi.id) } : undefined);
         }),
       );
@@ -936,7 +1003,7 @@ function moveStageEnd(day: number) {
         b.addEventListener("click", () => {
           S.altRadius = Number(b.dataset.radius);
           save("altRadius", S.altRadius);
-          moveStageEnd(day);
+          moveStageEnd(day, S.altRadius);
         }),
       );
       el.querySelector("#altMap")?.addEventListener("click", () => {
@@ -1014,11 +1081,11 @@ function sleepSuggestHtml(cur: { along: number; off: number } | null, along: num
   if (onRoute) {
     const i0 = indexAtKm(S.cum, along);
     for (const r of S.routePois) {
-      if (!SLEEP_CATS.has(r.poi.cat) || r.alongKm <= along || !inReach(r.poi, r.offKm, S.plan.settings.sleepCorridorKm)) continue;
+      if (!SLEEP_CATS.has(r.poi.cat) || forbidden(r.poi) || r.alongKm <= along || !inReach(r.poi, r.offKm, S.plan.settings.sleepCorridorKm)) continue;
       cands.push({ poi: r.poi, distKm: r.alongKm - along + r.offKm, up: climb(S.plan.line, i0, indexAtKm(S.cum, r.alongKm)).up, offKm: r.offKm });
     }
   } else if (S.index) {
-    for (const n of S.index.nearest(S.pos, SLEEP_CATS, 40, 60)) cands.push({ poi: n.poi, distKm: n.km * 1.3, up: 0, offKm: 0 });
+    for (const n of S.index.nearest(S.pos, SLEEP_CATS, 40, 60)) if (!n.poi.x.boat && !forbidden(n.poi)) cands.push({ poi: n.poi, distKm: n.km * 1.3, up: 0, offKm: 0 });
   }
   const list = rankSleep(cands, b, S.index, S.plan.settings.hmPerKm);
   const clock = now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -1187,13 +1254,14 @@ const SHELTER_TYPES: Record<string, string> = {
   picnic_shelter: "Picknickdach", pavilion: "Pavillon",
 };
 
-const HIDDEN_EXTRAS = new Set(["ver", "vsrc", "neu"]);
+const HIDDEN_EXTRAS = new Set(["ver", "vsrc", "neu", "off", "boat"]);
 /** Bei buchbaren Plätzen stehen diese Angaben im Block „Buchen & Kontakt“. */
 const CONTACT_KEYS = new Set(["web", "tel", "em", "book"]);
 
 /** Hinweis, ob ein Vindskydd von einer zweiten Quelle bestätigt ist. */
 function verifyBadge(p: Poi): string {
   if (p.cat === "lager" || p.cat === "camping") {
+    if (p.x.off) return `${p.x.boat ? `<p class="warn"><b>🛶 Nur übers Wasser erreichbar</b>, mit dem Rad nicht.</p>` : ""}<p>✅ <b>Offizieller Lagerplatz</b> (Fegen Outdoor). Übernachten nur mit Ticket.${p.x.boat || p.x.desc ? "" : " Nur einige dieser Plätze sind mit dem Rad erreichbar: Zufahrt vorher prüfen."}</p>`;
     if (p.x.neu) return `<p>🟡 <b>Offizieller Zeltplatz laut ${esc(p.x.vsrc || "Behörde")}</b>, nicht in OpenStreetMap. Lage kann ungenau sein, Regeln vor Ort beachten.</p>`;
     if (p.x.ver) return `<p>✅ <b>Auch bei ${esc(p.x.vsrc || (p.x.ver === "nv" ? "Naturvårdsverket" : "Kommune"))} verzeichnet</b> (zweite, unabhängige Quelle).</p>`;
     return "";
@@ -1212,6 +1280,7 @@ function showPoi(p: Poi, pick?: { label: string; onPick: () => void }) {
     .map(([k, v]) => {
       const label = EXTRA_LABELS[k] ?? k;
       if (k === "typ") v = SHELTER_TYPES[v] ?? v;
+      if (k === "hut") v = "vorhanden";
       const val = k === "web" ? `<a href="${esc(v)}" target="_blank">${esc(v)}</a>` : k === "tel" ? `<a href="tel:${esc(v.replace(/\s/g, ""))}">${esc(v)}</a>` : esc(v);
       return `<tr><th>${esc(label)}</th><td>${val}</td></tr>`;
     })
@@ -1868,6 +1937,7 @@ async function init() {
     S.busy = "Lade Ortsdaten …";
     S.index = await loadPois();
     try { await loadCamp(S.index); } catch (e) { console.log(`[pois] Zeltplatz-Fehler: ${(e as Error).message}`); }
+    applyLagerplaetze(S.index);
     S.busy = "";
   } catch (e) {
     S.busy = `Ortsdaten fehlen: ${(e as Error).message}`;
