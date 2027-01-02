@@ -121,6 +121,9 @@ def fetch_nv():
         p = f.get("properties") or {}
         pt = point_of(f.get("geometry"))
         kind = kind_of(p)
+        # Zeltplatz nur nach der Objektart: Texte erwähnen Zeltplätze auch auf Tafeln und an Feuerstellen
+        if kind == "zelt" and "tältplats" not in (str(p.get("Typ")).lower(), str(p.get("Undertyp")).lower()):
+            continue
         if not pt or not kind:
             continue
         lon, lat = pt
