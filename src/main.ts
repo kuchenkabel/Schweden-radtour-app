@@ -739,7 +739,8 @@ function dayCard(d: DayPlan): string {
     ${s.lunch ? `<div>🍽️ Mittag: 🏊 ${esc(poiName(s.lunch))}</div>` : ""}
     ${elevationSvg(s)}
     ${s.warnings.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join("")}
-    <div class="row" style="margin-top:6px"><button class="btn small secondary" data-zoom="${s.day}">Zeigen</button>
+    <div class="row" style="margin-top:6px">${s.end ? `<button class="btn small secondary" data-spot="${s.day}">Schlafplatz zeigen</button>` : ""}
+    <button class="btn small secondary" data-zoom="${s.day}">Etappe zeigen</button>
     ${accessOf(s.end)?.ok ? `<button class="btn small secondary" data-access="${s.day}">Zufahrt zeigen</button>` : ""}
     <button class="btn small secondary" data-gpx="${s.day}">Navi (GPX)</button>
     ${s.end ? `<button class="btn small secondary" data-move="${s.day}">Schlafplatz ändern</button>` : ""}</div>
@@ -838,6 +839,12 @@ function bindPlanen() {
       zoomStage(s);
     }),
   );
+  panel().querySelectorAll<HTMLElement>("[data-spot]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const end = S.stages.find((x) => x.day === Number(b.dataset.spot))?.end;
+      if (end) mv.map.flyTo({ center: [end.lon, end.lat], zoom: 14 });
+    }),
+  );
   panel().querySelectorAll<HTMLElement>("[data-access]").forEach((b) =>
     b.addEventListener("click", () => {
       const s = S.stages.find((x) => x.day === Number(b.dataset.access)), a = accessOf(s?.end);
@@ -856,7 +863,10 @@ function zoomStage(s: Stage) {
   const i0 = S.cum.findIndex((c) => c >= s.fromKm);
   let i1 = S.cum.findIndex((c) => c >= s.toKm);
   if (i1 < 0) i1 = S.cum.length - 1;
-  mv.fit(bboxOf(S.plan.line.slice(Math.max(0, i0), i1 + 1)));
+  // Schlafplatz und Zufahrt gehören zur Etappe, auch wenn sie weit neben der Route liegen
+  const a = accessOf(s.end);
+  const extra: LonLat[] = [...(a?.ok ? a.line : []), ...(s.end ? [[s.end.lon, s.end.lat] as LonLat] : [])];
+  mv.fit(bboxOf([...S.plan.line.slice(Math.max(0, i0), i1 + 1), ...extra]));
 }
 
 // ---------- Route bearbeiten (wie Komoot: ziehen, einfügen, löschen) ----------
