@@ -434,7 +434,8 @@ export function createMap(container: HTMLElement, style: string | StyleSpecifica
     },
     setVisibleCats(visible) { state.visible = visible; drawPois(); },
     onPoiClick(cb) { poiCb = cb; },
-    fit(b) { map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 600 }); },
+    // oben mehr Rand: dort liegen die Schaltflächen über der Karte
+    fit(b) { map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 70, bottom: 40, left: 40, right: 40 }, duration: 600 }); },
     setPosition(p) { state.pos = p; redraw(); },
     setSatellite(opts) { state.sat = opts; applySat(); },
     setCheck(c) { state.check = c; drawCheck(); },
