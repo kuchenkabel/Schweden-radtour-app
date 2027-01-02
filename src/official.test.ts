@@ -23,7 +23,7 @@ describe("Offizielle Lagerplätze", () => {
     const near = idx.nearest([13.07, 57.19], new Set(["lager", "vindskydd"] as const), 1);
     expect(near.filter((r) => /Götshult/.test(r.poi.name)).length).toBe(1);
   });
-  it("Ramsäng (nur per Boot) wird nie automatisch eingeplant", () => {
+  it("Ramsäng (Zufahrt unsicher) wird nie automatisch eingeplant", () => {
     const idx = index([]);
     applyLagerplaetze(idx);
     const p = (n: string) => idx.all.find((q) => q.name.includes(n))!;

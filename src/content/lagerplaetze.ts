@@ -8,7 +8,7 @@ export interface Lagerplatz {
   lon: number;
   /** Gibt es dort auch ein Vindskydd? */
   hut?: boolean;
-  /** Nur mit dem Boot erreichbar */
+  /** Betreiber nennt nur den Wasserweg, Karten zeigen aber einen Weg: wählbar mit Hinweis, nie automatisch geplant */
   boat?: boolean;
   desc?: string;
   web: string;

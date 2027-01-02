@@ -717,7 +717,7 @@ function elevationSvg(s: Stage): string {
 function altHint(s: Stage): string {
   if (!s.end) return "";
   const radius = altRadiusFor(s);
-  const near = officialNearStage(s, radius).filter((a) => !a.poi.x.boat && !forbidden(a.poi));
+  const near = officialNearStage(s, radius).filter((a) => !forbidden(a.poi));
   if (!near.length) return "";
   const top = near.slice(0, 3).map((a) => `${CAT_INFO[a.poi.cat].icon} ${km(a.km, 1)}`).join(" · ");
   return `<div class="muted click" data-move="${s.day}" style="font-size:13px;padding-left:22px">Alternativen im Umkreis ${radius} km: ${top}${near.length > 3 ? ` · +${near.length - 3}` : ""} ›</div>`;
@@ -931,7 +931,7 @@ async function pickStageEnd(s: Stage, id: number) {
 function officialNote(p: Poi): string {
   if (p.cat === "vindskydd") return p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "⚪ nur OSM";
   if (p.cat === "camping") return tentInfo(p) === "ja" ? "Zelte erlaubt" : "Zelte nicht eingetragen";
-  if (p.x.boat) return "🛶 nur übers Wasser erreichbar";
+  if (p.x.boat) return "✅ offiziell · Gebühr · ⚠ Zufahrt unsicher";
   if (p.cat === "lager") {
     const src = p.x.off ? "✅ offiziell" : p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "";
     return [src, p.x.fee && p.x.fee !== "no" ? "Gebühr" : ""].filter(Boolean).join(" · ");
@@ -961,7 +961,7 @@ function moveStageEnd(day: number, radiusKm?: number) {
   const stageLen = (alongKm: number, offKm: number) => alongKm - s.fromKm + offKm;
   const officialList = near.length
     ? near.map((a) => {
-        const canPick = !a.poi.x.boat && a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
+        const canPick = a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
         const note = officialNote(a.poi);
         return `<div class="list-item click" data-info="${a.poi.id}"><span class="ico">${CAT_INFO[a.poi.cat].icon}</span>
         <div class="main"><b>${esc(poiName(a.poi))}</b><div class="muted">${esc(CAT_INFO[a.poi.cat].label)}${note ? ` · ${esc(note)}` : ""}</div>
@@ -995,7 +995,7 @@ function moveStageEnd(day: number, radiusKm?: number) {
         it.addEventListener("click", () => {
           const a = near.find((x) => x.poi.id === Number(it.dataset.info));
           if (!a) return;
-          const canPick = !a.poi.x.boat && a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
+          const canPick = a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
           showPoi(a.poi, canPick ? { label: `Als Schlafplatz für Tag ${day} nehmen`, onPick: () => pickStageEnd(s, a.poi.id) } : undefined);
         }),
       );
@@ -1085,7 +1085,7 @@ function sleepSuggestHtml(cur: { along: number; off: number } | null, along: num
       cands.push({ poi: r.poi, distKm: r.alongKm - along + r.offKm, up: climb(S.plan.line, i0, indexAtKm(S.cum, r.alongKm)).up, offKm: r.offKm });
     }
   } else if (S.index) {
-    for (const n of S.index.nearest(S.pos, SLEEP_CATS, 40, 60)) if (!n.poi.x.boat && !forbidden(n.poi)) cands.push({ poi: n.poi, distKm: n.km * 1.3, up: 0, offKm: 0 });
+    for (const n of S.index.nearest(S.pos, SLEEP_CATS, 40, 60)) if (!forbidden(n.poi)) cands.push({ poi: n.poi, distKm: n.km * 1.3, up: 0, offKm: 0 });
   }
   const list = rankSleep(cands, b, S.index, S.plan.settings.hmPerKm);
   const clock = now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -1261,7 +1261,7 @@ const CONTACT_KEYS = new Set(["web", "tel", "em", "book"]);
 /** Hinweis, ob ein Vindskydd von einer zweiten Quelle bestätigt ist. */
 function verifyBadge(p: Poi): string {
   if (p.cat === "lager" || p.cat === "camping") {
-    if (p.x.off) return `${p.x.boat ? `<p class="warn"><b>🛶 Nur übers Wasser erreichbar</b>, mit dem Rad nicht.</p>` : ""}<p>✅ <b>Offizieller Lagerplatz</b> (Fegen Outdoor). Übernachten nur mit Ticket.${p.x.boat || p.x.desc ? "" : " Nur einige dieser Plätze sind mit dem Rad erreichbar: Zufahrt vorher prüfen."}</p>`;
+    if (p.x.off) return `${p.x.boat ? `<p class="warn"><b>⚠ Zufahrt unsicher:</b> Der Betreiber nennt nur den Wasserweg. Laut Karte führen aber ein Waldweg und ein Pfad bis kurz vor den Platz. Vorher beim Betreiber nachfragen.</p>` : ""}<p>✅ <b>Offizieller Lagerplatz</b> (Fegen Outdoor). Übernachten nur mit Ticket.${p.x.boat || p.x.desc ? "" : " Nur einige dieser Plätze sind mit dem Rad erreichbar: Zufahrt vorher prüfen."}</p>`;
     if (p.x.neu) return `<p>🟡 <b>Offizieller Zeltplatz laut ${esc(p.x.vsrc || "Behörde")}</b>, nicht in OpenStreetMap. Lage kann ungenau sein, Regeln vor Ort beachten.</p>`;
     if (p.x.ver) return `<p>✅ <b>Auch bei ${esc(p.x.vsrc || (p.x.ver === "nv" ? "Naturvårdsverket" : "Kommune"))} verzeichnet</b> (zweite, unabhängige Quelle).</p>`;
     return "";
