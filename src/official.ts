@@ -18,6 +18,10 @@ export function applyLagerplaetze(index: PoiIndex): void {
     const hits = index.nearest([l.lon, l.lat], SAME, 0.25, 5).map((r) => r.poi);
     // Ein zweiter Eintrag desselben Platzes würde doppelt in den Listen stehen
     for (const d of hits.slice(1)) index.hide(d);
+    // Derselbe Name mit abweichender Lage (Götshult: OSM 0,9 km daneben): die Lage des Betreibers gilt
+    const place = l.name.replace("Lägerplats ", "").toLowerCase();
+    for (const { poi } of index.nearest([l.lon, l.lat], SAME, 1, 20))
+      if (!hits.includes(poi) && poi.name.toLowerCase().includes(place)) index.hide(poi);
     if (hits[0]) Object.assign(hits[0], { cat: "lager", name: l.name, x: { ...hits[0].x, ...x } });
     else index.add([{ cat: "lager", lat: l.lat, lon: l.lon, name: l.name, x }]);
   }

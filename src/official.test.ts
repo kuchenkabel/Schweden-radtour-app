@@ -17,6 +17,12 @@ describe("Offizielle Lagerplätze", () => {
     expect(idx.all[2].cat).toBe("zeltplatz");
     expect(idx.all.filter((p) => p.x.off).length).toBe(LAGERPLAETZE.length);
   });
+  it("gleicher Name mit anderer Lage steht nur einmal in der Liste", () => {
+    const idx = index([[0, 5719277, 1306568, "Götshult lägerplats"]]);
+    applyLagerplaetze(idx);
+    const near = idx.nearest([13.07, 57.19], new Set(["lager", "vindskydd"] as const), 1);
+    expect(near.filter((r) => /Götshult/.test(r.poi.name)).length).toBe(1);
+  });
   it("Ramsäng (nur per Boot) wird nie automatisch eingeplant", () => {
     const idx = index([]);
     applyLagerplaetze(idx);
