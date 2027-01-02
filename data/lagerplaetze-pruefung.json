@@ -1,0 +1,2508 @@
+{
+"stand": "2027-01-02",
+"quellen": "Naturkartan (Seiten von Länsstyrelsen, Kommunen, Leden), Naturvårdsverket (Anordningar friluftsliv), OpenStreetMap",
+"status": {
+"bestätigt": "Anbieter/Behörde beschreibt den Platz an dieser Stelle",
+"zufahrt": "Zufahrt/Nutzung eingeschränkt (Boot, Insel, nur Paddler)",
+"widersprüchlich": "Quellen passen nicht zusammen"
+},
+"plaetze": [
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.88099,
+"lon": 12.50604,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd vid nabben fargensjoarnas naturreservat",
+"kind": "vindskydd",
+"lat": 57.88098,
+"lon": 12.50624,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vid-nabben-fargensjoarnas-naturreservat"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.87823,
+"lon": 12.01028,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd fontin",
+"kind": "vindskydd",
+"lat": 57.87809,
+"lon": 12.01005,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-fontin"
+},
+{
+"name": "Vindskydd fontin f50b9fd5 24ad 400b b791 268116c1b449",
+"kind": "vindskydd",
+"lat": 57.87801,
+"lon": 12.01616,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-fontin-f50b9fd5-24ad-400b-b791-268116c1b449"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.87801,
+"lon": 12.01616,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.87538,
+"lon": 12.0,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.87431,
+"lon": 12.0058,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd fontin 9bbfd06d ead0 4d3c 8b6d 8eb22ec61cbb",
+"kind": "vindskydd",
+"lat": 57.87428,
+"lon": 12.00575,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-fontin-9bbfd06d-ead0-4d3c-8b6d-8eb22ec61cbb"
+},
+{
+"name": "Vindskydd fontin ffd18de9 056b 427f 904b 10362ddd04f7",
+"kind": "vindskydd",
+"lat": 57.87388,
+"lon": 12.0008,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-fontin-ffd18de9-056b-427f-904b-10362ddd04f7"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.87388,
+"lon": 12.00085,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Avstickare berg vindskydd",
+"kind": "vindskydd",
+"lat": 57.87261,
+"lon": 13.85874,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/avstickare-berg-vindskydd"
+},
+{
+"name": "Vindskydd berg",
+"kind": "vindskydd",
+"lat": 57.87254,
+"lon": 13.85878,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-berg"
+},
+{
+"name": "Vindskydd skaftared fargensjoarnas naturreservat",
+"kind": "vindskydd",
+"lat": 57.86227,
+"lon": 12.55797,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-skaftared-fargensjoarnas-naturreservat"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.86225,
+"lon": 12.55815,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd lilla slatto fargensjoarnas naturreservat",
+"kind": "vindskydd",
+"lat": 57.86088,
+"lon": 12.54117,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-lilla-slatto-fargensjoarnas-naturreservat"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.86088,
+"lon": 12.54117,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Raststuga fjalltorp",
+"kind": "vindskydd",
+"lat": 57.8549,
+"lon": 14.35767,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/raststuga-fjalltorp"
+},
+{
+"name": "Vindskydd nyckelaas",
+"kind": "vindskydd",
+"lat": 57.85393,
+"lon": 13.78232,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-nyckelaas"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.85393,
+"lon": 13.78232,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Gilebo vindskydd",
+"kind": "vindskydd",
+"lat": 57.85179,
+"lon": 14.38867,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/gilebo-vindskydd"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.84529,
+"lon": 12.11045,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd vattlefjall eb82f7d4 3a6e 4718 aaa0 36e7d6a644b4",
+"kind": "vindskydd",
+"lat": 57.84514,
+"lon": 12.11027,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vattlefjall-eb82f7d4-3a6e-4718-aaa0-36e7d6a644b4"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.83434,
+"lon": 12.08954,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd vattlefjall ddf0f0dc f5cf 499e a229 bee72115c088",
+"kind": "vindskydd",
+"lat": 57.83432,
+"lon": 12.08951,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vattlefjall-ddf0f0dc-f5cf-499e-a229-bee72115c088"
+},
+{
+"name": "Gäddevatten north vindskydd (2)",
+"kind": "vindskydd",
+"lat": 57.83346,
+"lon": 12.06215,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd gaddevattnet vattlefjall 2000406 vattlefjall se052",
+"kind": "vindskydd",
+"lat": 57.83341,
+"lon": 12.06206,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-gaddevattnet-vattlefjall-2000406-vattlefjall-se0520107-6b7abb7f-f9ac-42d0-98f3-0de6747c84f4"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.83278,
+"lon": 12.09068,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd vattlefjall",
+"kind": "vindskydd",
+"lat": 57.83277,
+"lon": 12.09072,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vattlefjall"
+},
+{
+"name": "Vindskydd gaddevattnet vattlefjall 2000406 vattlefjall se052",
+"kind": "vindskydd",
+"lat": 57.83232,
+"lon": 12.06031,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-gaddevattnet-vattlefjall-2000406-vattlefjall-se0520107"
+},
+{
+"name": "Vindskydd vattlefjall 55f1c52f a4e5 441d a728 8d84419ee8dc",
+"kind": "vindskydd",
+"lat": 57.83227,
+"lon": 12.06005,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vattlefjall-55f1c52f-a4e5-441d-a728-8d84419ee8dc"
+},
+{
+"name": "Gäddevatten vinskydd northwest",
+"kind": "vindskydd",
+"lat": 57.83224,
+"lon": 12.06038,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Gäddevatten vindskydd east",
+"kind": "vindskydd",
+"lat": 57.83124,
+"lon": 12.06362,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd gaddevatten vattlefjall 2000406 vattlefjall se0520",
+"kind": "vindskydd",
+"lat": 57.83118,
+"lon": 12.06316,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-gaddevatten-vattlefjall-2000406-vattlefjall-se0520107"
+},
+{
+"name": "Vindskydd vattlefjall 91815caa 2c92 47ba bea3 022069906733",
+"kind": "vindskydd",
+"lat": 57.83039,
+"lon": 12.08928,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vattlefjall-91815caa-2c92-47ba-bea3-022069906733"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.83012,
+"lon": 12.08991,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.82937,
+"lon": 12.09501,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd vattlefjall 910b24d1 ed97 48e1 b229 758419023008",
+"kind": "vindskydd",
+"lat": 57.82884,
+"lon": 12.09543,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vattlefjall-910b24d1-ed97-48e1-b229-758419023008"
+},
+{
+"name": "Vindskydd vattlefjall df8166e3 6467 4535 bd89 6bd3be22f0d5",
+"kind": "vindskydd",
+"lat": 57.81925,
+"lon": 12.06946,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vattlefjall-df8166e3-6467-4535-bd89-6bd3be22f0d5"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.81916,
+"lon": 12.06931,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd vattlefjall 8f669cfd 310a 450f 82e3 c389f62c9391",
+"kind": "vindskydd",
+"lat": 57.81908,
+"lon": 12.06954,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-vattlefjall-8f669cfd-310a-450f-82e3-c389f62c9391"
+},
+{
+"name": "Drottningberget vindskydd",
+"kind": "vindskydd",
+"lat": 57.77474,
+"lon": 13.85386,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/drottningberget-vindskydd"
+},
+{
+"name": "Fjällsjön Vindskydd",
+"kind": "vindskydd",
+"lat": 57.76063,
+"lon": 12.91758,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd rya asar",
+"kind": "vindskydd",
+"lat": 57.76038,
+"lon": 12.91819,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-rya-asar"
+},
+{
+"name": "Almänäsvägen vindskydd",
+"kind": "vindskydd",
+"lat": 57.73806,
+"lon": 12.92704,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd rya asar 3e583bdb 53be 4a50 a4ce 69c80bd1617e",
+"kind": "vindskydd",
+"lat": 57.73805,
+"lon": 12.92704,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-rya-asar-3e583bdb-53be-4a50-a4ce-69c80bd1617e"
+},
+{
+"name": "Vindskydd maderna norra",
+"kind": "vindskydd",
+"lat": 57.72137,
+"lon": 12.15052,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-maderna-norra"
+},
+{
+"name": "Bastan vindskydd",
+"kind": "vindskydd",
+"lat": 57.70812,
+"lon": 14.06222,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/bastan-vindskydd"
+},
+{
+"name": "Bastan vindskydd 0b0e703b 7bb1 434b 8a22 86a26ac87315",
+"kind": "vindskydd",
+"lat": 57.70812,
+"lon": 14.06222,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/bastan-vindskydd-0b0e703b-7bb1-434b-8a22-86a26ac87315"
+},
+{
+"name": "Avstickare bastan vindskydd",
+"kind": "vindskydd",
+"lat": 57.7079,
+"lon": 14.06389,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/avstickare-bastan-vindskydd"
+},
+{
+"name": "Vindskydd komosse",
+"kind": "vindskydd",
+"lat": 57.70588,
+"lon": 13.69343,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-komosse"
+},
+{
+"name": "Vindskydd gott lage",
+"kind": "vindskydd",
+"lat": 57.70572,
+"lon": 12.0687,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-gott-lage"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.70571,
+"lon": 13.69323,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd delsjoomradet",
+"kind": "vindskydd",
+"lat": 57.70561,
+"lon": 12.06869,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-delsjoomradet"
+},
+{
+"name": "Östra Långvattnet",
+"kind": "vindskydd",
+"lat": 57.69273,
+"lon": 12.07813,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd delsjoomradet 5e23e60f edfd 4881 a681 b7ae1c24eaac",
+"kind": "vindskydd",
+"lat": 57.69223,
+"lon": 12.078,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-delsjoomradet-5e23e60f-edfd-4881-a681-b7ae1c24eaac"
+},
+{
+"name": "Vindskydd almas",
+"kind": "vindskydd",
+"lat": 57.68142,
+"lon": 12.98964,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-almas"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.68123,
+"lon": 12.99012,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.6679,
+"lon": 12.00256,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd safjallet",
+"kind": "vindskydd",
+"lat": 57.66789,
+"lon": 12.00252,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-safjallet"
+},
+{
+"name": "Vindskydd storsjon 40effbb0 ddf4 44aa ae5e 2ac76b096c9b",
+"kind": "vindskydd",
+"lat": 57.65101,
+"lon": 12.82743,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-storsjon-40effbb0-ddf4-44aa-ae5e-2ac76b096c9b"
+},
+{
+"name": "Storsjön Kopparhammaren vindskydd",
+"kind": "vindskydd",
+"lat": 57.65096,
+"lon": 12.82753,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.64715,
+"lon": 12.84441,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd storsjon",
+"kind": "vindskydd",
+"lat": 57.64714,
+"lon": 12.84441,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-storsjon"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.6377,
+"lon": 12.84475,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd storsjon 823e2cd4 ec51 4155 ae2c 08db329f7126",
+"kind": "vindskydd",
+"lat": 57.63769,
+"lon": 12.84472,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-storsjon-823e2cd4-ec51-4155-ae2c-08db329f7126"
+},
+{
+"name": "Blavattnerna vindskydd",
+"kind": "vindskydd",
+"lat": 57.56295,
+"lon": 12.14136,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/blavattnerna-vindskydd"
+},
+{
+"name": "Eldstad",
+"kind": "vindskydd",
+"lat": 57.53719,
+"lon": 12.00683,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd vid one mosse",
+"kind": "vindskydd",
+"lat": 57.53718,
+"lon": 12.00636,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-vid-one-mosse"
+},
+{
+"name": "Vindskydd sandsjobacka",
+"kind": "vindskydd",
+"lat": 57.53716,
+"lon": 12.00642,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-sandsjobacka"
+},
+{
+"name": "One Mosse vindskydd",
+"kind": "vindskydd",
+"lat": 57.53711,
+"lon": 12.0071,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Sandsjon vindskydd",
+"kind": "vindskydd",
+"lat": 57.53478,
+"lon": 14.24002,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/sandsjon-vindskydd"
+},
+{
+"name": "Avstickare vindskydd sandsjon ho20",
+"kind": "vindskydd",
+"lat": 57.5341,
+"lon": 14.24182,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/avstickare-vindskydd-sandsjon-ho20"
+},
+{
+"name": "Vindskydd 20",
+"kind": "vindskydd",
+"lat": 57.51712,
+"lon": 12.40343,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-20"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.51712,
+"lon": 12.40343,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Kanotrastplats alabo",
+"kind": "lager",
+"lat": 57.51508,
+"lon": 13.68493,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kanotrastplats-alabo"
+},
+{
+"name": "Vindskydd ostermoskogen",
+"kind": "vindskydd",
+"lat": 57.50636,
+"lon": 14.17534,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-ostermoskogen"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.50636,
+"lon": 14.17519,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Rastskydd",
+"kind": "vindskydd",
+"lat": 57.50618,
+"lon": 14.17437,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Stensjons vindskydd",
+"kind": "vindskydd",
+"lat": 57.49381,
+"lon": 12.17688,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/stensjons-vindskydd"
+},
+{
+"name": "Langserumssjon vindskydd 0608cbc0 7708 4156 b525 8bc61233228",
+"kind": "vindskydd",
+"lat": 57.49208,
+"lon": 14.38318,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/langserumssjon-vindskydd-0608cbc0-7708-4156-b525-8bc612332280"
+},
+{
+"name": "Vindskydd/lägerplats, Öreryd",
+"kind": "lager",
+"lat": 57.49081,
+"lon": 13.68517,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kanotrastplats-oreryd",
+"neu": 1
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.45708,
+"lon": 12.83595,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd biet",
+"kind": "vindskydd",
+"lat": 57.44702,
+"lon": 12.18872,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-biet"
+},
+{
+"name": "Vindskydd 50124485 3b37 4c5b 84d1 cbd7a0fa6582",
+"kind": "vindskydd",
+"lat": 57.44511,
+"lon": 12.18585,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-50124485-3b37-4c5b-84d1-cbd7a0fa6582"
+},
+{
+"name": "Kylas vildmark vindskydd b3db370f e754 412a a54e 257b34d4991",
+"kind": "vindskydd",
+"lat": 57.44457,
+"lon": 13.90472,
+"status": "bestätigt",
+"fee": "Buchung/Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kylas-vildmark-vindskydd-b3db370f-e754-412a-a54e-257b34d4991c"
+},
+{
+"name": "Grönelund (vindskydd)",
+"kind": "vindskydd",
+"lat": 57.42886,
+"lon": 14.0697,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/gronelund-vindskydd-0bb326e9-9ae8-44a4-ba34-5562ed8f1fb2",
+"neu": 1
+},
+{
+"name": "Vindskyddlagerplats varo naturreservat",
+"kind": "lager",
+"lat": 57.42772,
+"lon": 13.6264,
+"status": "widersprüchlich",
+"note": "Naturkartan nennt es Lägerplats, im Reservat Värö ist Zelten nur mit Erlaubnis des Verwalters erlaubt.",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskyddlagerplats-varo-naturreservat"
+},
+{
+"name": "Rastplats med eldstad och vindskydd 2",
+"kind": "vindskydd",
+"lat": 57.42769,
+"lon": 13.62595,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/rastplats-med-eldstad-och-vindskydd-2"
+},
+{
+"name": "Eldstad vid vindskydd varo",
+"kind": "vindskydd",
+"lat": 57.42766,
+"lon": 13.62597,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/eldstad-vid-vindskydd-varo"
+},
+{
+"name": "Askhults vindskydd",
+"kind": "vindskydd",
+"lat": 57.42505,
+"lon": 12.28172,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/askhults-vindskydd"
+},
+{
+"name": "Mellansjon vindskydd",
+"kind": "vindskydd",
+"lat": 57.42399,
+"lon": 13.71914,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/mellansjon-vindskydd"
+},
+{
+"name": "Vindskydd/lägerplats Algustorpasjön",
+"kind": "lager",
+"lat": 57.42337,
+"lon": 13.62808,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskyddlagerplats-algustorpasjon",
+"neu": 1
+},
+{
+"name": "Vindskydd 34",
+"kind": "vindskydd",
+"lat": 57.4217,
+"lon": 12.631,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-34"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.42163,
+"lon": 12.63098,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.41625,
+"lon": 12.61811,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd hyltenas kulle",
+"kind": "vindskydd",
+"lat": 57.41624,
+"lon": 12.61827,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-hyltenas-kulle"
+},
+{
+"name": "Kanotrastplats backshult",
+"kind": "lager",
+"lat": 57.36665,
+"lon": 13.57831,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kanotrastplats-backshult"
+},
+{
+"name": "Tollstorpasjon vindskydd 9902c659 c782 4d14 b268 b09d79c19d7",
+"kind": "vindskydd",
+"lat": 57.3663,
+"lon": 13.76424,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/tollstorpasjon-vindskydd-9902c659-c782-4d14-b268-b09d79c19d75"
+},
+{
+"name": "Vindskyddlagerplats hagnalian",
+"kind": "lager",
+"lat": 57.35962,
+"lon": 13.54478,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskyddlagerplats-hagnalian"
+},
+{
+"name": "Stattareds vindskydd",
+"kind": "vindskydd",
+"lat": 57.34554,
+"lon": 12.353,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/stattareds-vindskydd"
+},
+{
+"name": "Vindskydd Agnbäck",
+"kind": "vindskydd",
+"lat": 57.34234,
+"lon": 12.60112,
+"status": "bestätigt",
+"fee": "Buchung/Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-agnback",
+"neu": 1
+},
+{
+"name": "Kanotrastplats bararyds by",
+"kind": "lager",
+"lat": 57.34103,
+"lon": 13.55444,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kanotrastplats-bararyds-by"
+},
+{
+"name": "Agnbäck - Birgerstugan & Vindskydd",
+"kind": "vindskydd",
+"lat": 57.34094,
+"lon": 12.60097,
+"status": "bestätigt",
+"fee": "Buchung/Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/hallands-lan/agnback-birgerstugan-vindskydd",
+"neu": 1
+},
+{
+"name": "Vindskydd rastplats anderstorps stormosse",
+"kind": "vindskydd",
+"lat": 57.33888,
+"lon": 13.61561,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-rastplats-anderstorps-stormosse"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.33888,
+"lon": 13.61561,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Taltplats skanto",
+"kind": "lager",
+"lat": 57.32272,
+"lon": 13.97363,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/taltplats-skanto"
+},
+{
+"name": "Raststuga Södra Svänö",
+"kind": "vindskydd",
+"lat": 57.31669,
+"lon": 13.9718,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Taltplats svano",
+"kind": "lager",
+"lat": 57.31612,
+"lon": 13.97385,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/taltplats-svano"
+},
+{
+"name": "Taltplats oppen yta soder om svano",
+"kind": "lager",
+"lat": 57.30989,
+"lon": 13.97384,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/taltplats-oppen-yta-soder-om-svano"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.2992,
+"lon": 12.12452,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Sjöbod med bänkar inuti, öppen för besökare",
+"kind": "vindskydd",
+"lat": 57.2992,
+"lon": 12.12452,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.29089,
+"lon": 13.97462,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.29081,
+"lon": 13.97456,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Bankbord taltplats kittlakull store mosse",
+"kind": "lager",
+"lat": 57.28747,
+"lon": 13.93992,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/bankbord-taltplats-kittlakull-store-mosse"
+},
+{
+"name": "Taltplats kittlakull",
+"kind": "lager",
+"lat": 57.28746,
+"lon": 13.9396,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/taltplats-kittlakull"
+},
+{
+"name": "Taltplats lilla lovo",
+"kind": "lager",
+"lat": 57.27232,
+"lon": 13.90706,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/taltplats-lilla-lovo"
+},
+{
+"name": "Taltplats timmero",
+"kind": "lager",
+"lat": 57.26904,
+"lon": 13.91199,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/taltplats-timmero"
+},
+{
+"name": "Vindskyddlagerplats leabo sand",
+"kind": "lager",
+"lat": 57.26879,
+"lon": 13.33278,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskyddlagerplats-leabo-sand"
+},
+{
+"name": "Taltplats lovo",
+"kind": "lager",
+"lat": 57.26456,
+"lon": 13.87624,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/taltplats-lovo"
+},
+{
+"name": "Rastuga Lövö",
+"kind": "vindskydd",
+"lat": 57.26235,
+"lon": 13.87869,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd dranstugan skogen",
+"kind": "vindskydd",
+"lat": 57.26185,
+"lon": 12.38177,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-dranstugan-skogen"
+},
+{
+"name": "Dranstugans vindskydd",
+"kind": "vindskydd",
+"lat": 57.26115,
+"lon": 12.38102,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/dranstugans-vindskydd"
+},
+{
+"name": "Dricksvatten vid dranstugan",
+"kind": "vindskydd",
+"lat": 57.26101,
+"lon": 12.38087,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/dricksvatten-vid-dranstugan"
+},
+{
+"name": "Kanotrastplats ronnegarden",
+"kind": "lager",
+"lat": 57.23465,
+"lon": 13.52134,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kanotrastplats-ronnegarden"
+},
+{
+"name": "Vindskyddlagerplats boberg",
+"kind": "lager",
+"lat": 57.23373,
+"lon": 13.20466,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskyddlagerplats-boberg"
+},
+{
+"name": "Boberg",
+"kind": "vindskydd",
+"lat": 57.23327,
+"lon": 13.20461,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Gallarpesjon vindskydd",
+"kind": "vindskydd",
+"lat": 57.20949,
+"lon": 12.53814,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/gallarpesjon-vindskydd"
+},
+{
+"name": "Fanestad vindskydd",
+"kind": "vindskydd",
+"lat": 57.20411,
+"lon": 13.85424,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/fanestad-vindskydd"
+},
+{
+"name": "Lagerplats backa norra fegen",
+"kind": "lager",
+"lat": 57.20235,
+"lon": 13.1484,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/lagerplats-backa-norra-fegen"
+},
+{
+"name": "Vindskydd fegen be63b75c 5737 4f39 970d 586c307393bd",
+"kind": "vindskydd",
+"lat": 57.20228,
+"lon": 13.14837,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-fegen-be63b75c-5737-4f39-970d-586c307393bd"
+},
+{
+"name": "Backa N",
+"kind": "vindskydd",
+"lat": 57.20225,
+"lon": 13.14826,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Lagerplats backa norra",
+"kind": "lager",
+"lat": 57.20224,
+"lon": 13.14856,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/lagerplats-backa-norra"
+},
+{
+"name": "Lagerplats backa sodra",
+"kind": "lager",
+"lat": 57.19922,
+"lon": 13.14944,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/lagerplats-backa-sodra"
+},
+{
+"name": "Lagerplats backa sodra fegen",
+"kind": "lager",
+"lat": 57.19917,
+"lon": 13.14946,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/lagerplats-backa-sodra-fegen"
+},
+{
+"name": "Vindskydd fegen 8bd2e49c bbf9 4908 9d3b cbb2065ef76c",
+"kind": "vindskydd",
+"lat": 57.19914,
+"lon": 13.1492,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/vindskydd-fegen-8bd2e49c-bbf9-4908-9d3b-cbb2065ef76c"
+},
+{
+"name": "Eldstad backa sodra vid vindskydd fegen",
+"kind": "vindskydd",
+"lat": 57.199,
+"lon": 13.1487,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/vastra-gotalands-lan/eldstad-backa-sodra-vid-vindskydd-fegen"
+},
+{
+"name": "Gravon vindskydd fegen",
+"kind": "vindskydd",
+"lat": 57.18077,
+"lon": 13.13944,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/gravon-vindskydd-fegen"
+},
+{
+"name": "Lagerplats gravon pa platsen finns vindskydd dass eldstad oc",
+"kind": "lager",
+"lat": 57.18075,
+"lon": 13.13921,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/lagerplats-gravon-pa-platsen-finns-vindskydd-dass-eldstad-och-soptunnor-fegen"
+},
+{
+"name": "Lagerplats gravon",
+"kind": "lager",
+"lat": 57.1806,
+"lon": 13.13901,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/lagerplats-gravon"
+},
+{
+"name": "Kanotrastplats agard",
+"kind": "lager",
+"lat": 57.18044,
+"lon": 13.43671,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kanotrastplats-agard"
+},
+{
+"name": "Vindskydd, Duojag",
+"kind": "vindskydd",
+"lat": 57.16992,
+"lon": 13.98405,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-med-gunga-vid-sorsjon",
+"neu": 1
+},
+{
+"name": "Vindskydd, Chillet",
+"kind": "vindskydd",
+"lat": 57.16812,
+"lon": 13.98931,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-pa-udden-vid-sodra-sorsjon",
+"neu": 1
+},
+{
+"name": "Vindskydd vid kvarndammen",
+"kind": "vindskydd",
+"lat": 57.16688,
+"lon": 13.94328,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-vid-kvarndammen"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.16632,
+"lon": 13.65419,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd, Stillheten",
+"kind": "vindskydd",
+"lat": 57.16301,
+"lon": 14.00647,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-vid-mossen",
+"neu": 1
+},
+{
+"name": "Rastplats Kvarnagården",
+"kind": "vindskydd",
+"lat": 57.16207,
+"lon": 13.80005,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kvarnagarden-vindskydd",
+"neu": 1
+},
+{
+"name": "Grävlingabacken vindskydd",
+"kind": "vindskydd",
+"lat": 57.16128,
+"lon": 13.13368,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd gravlingbacken",
+"kind": "lager",
+"lat": 57.16104,
+"lon": 13.1332,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-gravlingbacken"
+},
+{
+"name": "Vindskydd vid sankesjon",
+"kind": "vindskydd",
+"lat": 57.15507,
+"lon": 13.83518,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-vid-sankesjon"
+},
+{
+"name": "Vindskydd pa hojden vid sankesjon",
+"kind": "vindskydd",
+"lat": 57.15369,
+"lon": 13.83501,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-pa-hojden-vid-sankesjon"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.14723,
+"lon": 13.64401,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd draven",
+"kind": "vindskydd",
+"lat": 57.14718,
+"lon": 13.64402,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-draven"
+},
+{
+"name": "Eldplats med bankar nr 1 lagerplats sotanas fegen",
+"kind": "lager",
+"lat": 57.1328,
+"lon": 13.07596,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/eldplats-med-bankar-nr-1-lagerplats-sotanas-fegen"
+},
+{
+"name": "Lagerplats ramsang",
+"kind": "lager",
+"lat": 57.13277,
+"lon": 13.07591,
+"status": "zufahrt",
+"note": "Laut Anbieter vor allem übers Wasser erreichbar.",
+"src": "https://www.naturkartan.se/sv/hallands-lan/lagerplats-ramsang"
+},
+{
+"name": "Toalett lagerplats sotanas",
+"kind": "lager",
+"lat": 57.13277,
+"lon": 13.07567,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/toalett-lagerplats-sotanas"
+},
+{
+"name": "Eldplats med bankar nr 2 lagerplats sotanas fegen",
+"kind": "lager",
+"lat": 57.13275,
+"lon": 13.07614,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/eldplats-med-bankar-nr-2-lagerplats-sotanas-fegen"
+},
+{
+"name": "Lagerplats ramsang fegen",
+"kind": "lager",
+"lat": 57.13274,
+"lon": 13.07576,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/lagerplats-ramsang-fegen"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.13261,
+"lon": 13.07515,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Raststuga",
+"kind": "vindskydd",
+"lat": 57.12846,
+"lon": 14.19078,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Kepsmacken",
+"kind": "vindskydd",
+"lat": 57.12822,
+"lon": 14.19266,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd/lägerplats, Skeppshult",
+"kind": "lager",
+"lat": 57.12819,
+"lon": 13.38567,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/kanotrastplats-skeppshult",
+"neu": 1
+},
+{
+"name": "Vindskydd kepsmacken i lundsbo bokskog",
+"kind": "vindskydd",
+"lat": 57.1278,
+"lon": 14.19411,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/vindskydd-kepsmacken-i-lundsbo-bokskog"
+},
+{
+"name": "Vindskydd yasjon",
+"kind": "lager",
+"lat": 57.12704,
+"lon": 12.56315,
+"status": "bestätigt",
+"cap": "9–12",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-yasjon"
+},
+{
+"name": "Vindskydd akulla",
+"kind": "lager",
+"lat": 57.12514,
+"lon": 12.56234,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-akulla"
+},
+{
+"name": "Slatto vindskydd",
+"kind": "vindskydd",
+"lat": 57.10186,
+"lon": 13.72721,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/jonkopings-lan/slatto-vindskydd"
+},
+{
+"name": "Timrat vindskydd med eldplats vid bjorkasjon",
+"kind": "vindskydd",
+"lat": 57.10107,
+"lon": 12.60074,
+"status": "bestätigt",
+"cap": "8",
+"src": "https://www.naturkartan.se/sv/hallands-lan/timrat-vindskydd-med-eldplats-vid-bjorkasjon"
+},
+{
+"name": "Vindskydd bjorkasjo",
+"kind": "vindskydd",
+"lat": 57.10086,
+"lon": 12.60094,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-bjorkasjo"
+},
+{
+"name": "Vindskydd skarback",
+"kind": "vindskydd",
+"lat": 57.08778,
+"lon": 12.52972,
+"status": "bestätigt",
+"cap": "6",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-skarback"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 57.08778,
+"lon": 12.52972,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd, Krogsered",
+"kind": "vindskydd",
+"lat": 57.07264,
+"lon": 12.93774,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-krogsered",
+"neu": 1
+},
+{
+"name": "Vindskydd byasjon",
+"kind": "vindskydd",
+"lat": 57.06265,
+"lon": 12.52993,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-byasjon"
+},
+{
+"name": "Jalluntofta vindskydd",
+"kind": "vindskydd",
+"lat": 57.05024,
+"lon": 13.56545,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/jalluntofta-vindskydd"
+},
+{
+"name": "Sandsjons vindskydd",
+"kind": "vindskydd",
+"lat": 56.9437,
+"lon": 13.16891,
+"status": "bestätigt",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/sandsjons-vindskydd"
+},
+{
+"name": "Kanotrastplats pa tarnaholme",
+"kind": "lager",
+"lat": 56.90216,
+"lon": 13.64743,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/kanotrastplats-pa-tarnaholme"
+},
+{
+"name": "Grillplats vid vindskydd nissastrom",
+"kind": "vindskydd",
+"lat": 56.83982,
+"lon": 12.99926,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/grillplats-vid-vindskydd-nissastrom"
+},
+{
+"name": "Vindskydd i grupp",
+"kind": "vindskydd",
+"lat": 56.8398,
+"lon": 12.99926,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-i-grupp"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.83964,
+"lon": 13.00027,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Brofästet kanotrastplats",
+"kind": "lager",
+"lat": 56.77085,
+"lon": 14.15325,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/brofastet-kanotrastplats",
+"neu": 1
+},
+{
+"name": "Vindskydd arshultsmyren 2002378 arshultsmyren se0320105",
+"kind": "vindskydd",
+"lat": 56.76379,
+"lon": 13.40744,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/vindskydd-arshultsmyren-2002378-arshultsmyren-se0320105"
+},
+{
+"name": "Årshultsmyren Vindskydd",
+"kind": "vindskydd",
+"lat": 56.76379,
+"lon": 13.40748,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Holmens kanotrastplats",
+"kind": "lager",
+"lat": 56.75106,
+"lon": 14.16086,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/holmens-kanotrastplats",
+"neu": 1
+},
+{
+"name": "Vindskydd lagerplats hule",
+"kind": "lager",
+"lat": 56.72408,
+"lon": 13.14559,
+"status": "widersprüchlich",
+"note": "Naturkartan nennt es Lägerplats (Vindskydd 2023 neu), der Reservatsbeschluss von 1971 verbietet Zelten. Im Vindskydd schlafen geht.",
+"cap": "4–5",
+"src": "https://www.naturkartan.se/sv/hallands-lan/vindskydd-lagerplats-hule"
+},
+{
+"name": "Kanotrastplats marsholm",
+"kind": "lager",
+"lat": 56.69549,
+"lon": 14.16312,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/kanotrastplats-marsholm"
+},
+{
+"name": "Marsholm",
+"kind": "vindskydd",
+"lat": 56.69547,
+"lon": 14.16357,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd marsholm",
+"kind": "vindskydd",
+"lat": 56.69546,
+"lon": 14.16356,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/vindskydd-marsholm"
+},
+{
+"name": "Marsholm kanotrastplats",
+"kind": "lager",
+"lat": 56.69541,
+"lon": 14.16317,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/marsholm-kanotrastplats"
+},
+{
+"name": "Kanotrastplats Skagaholm",
+"kind": "lager",
+"lat": 56.66177,
+"lon": 13.74775,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"fee": "Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/kanotrastplats-skagaholm",
+"neu": 1
+},
+{
+"name": "Hoo kanotrastplats",
+"kind": "lager",
+"lat": 56.65927,
+"lon": 14.18317,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/hoo-kanotrastplats"
+},
+{
+"name": "Kanotrastplats hoo centrala mockeln se0320014 hoo",
+"kind": "lager",
+"lat": 56.65919,
+"lon": 14.18333,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/kanotrastplats-hoo-centrala-mockeln-se0320014-hoo"
+},
+{
+"name": "Dio kanotrastplats",
+"kind": "lager",
+"lat": 56.64609,
+"lon": 14.22032,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/dio-kanotrastplats"
+},
+{
+"name": "Sikareveln kanotrastplats",
+"kind": "lager",
+"lat": 56.6257,
+"lon": 14.13896,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/sikareveln-kanotrastplats",
+"neu": 1
+},
+{
+"name": "Gustavsfors kanotrastplats",
+"kind": "lager",
+"lat": 56.6097,
+"lon": 14.02274,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/gustavsfors-kanotlagerplats",
+"neu": 1
+},
+{
+"name": "Såganäs naturcamping",
+"kind": "lager",
+"lat": 56.60631,
+"lon": 14.21217,
+"status": "zufahrt",
+"note": "Nur für Paddler mit Kanotcheck (Kanuleden-Karte).",
+"fee": "Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/saganas-naturcamping",
+"neu": 1
+},
+{
+"name": "Bråthult kanotrastplats",
+"kind": "lager",
+"lat": 56.56065,
+"lon": 14.28529,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/brathult-kanotrastplats",
+"neu": 1
+},
+{
+"name": "Kanotrastplats Kvarnaholm",
+"kind": "lager",
+"lat": 56.5383,
+"lon": 13.71384,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"fee": "Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/kanotrastplats-kvarnaholm",
+"neu": 1
+},
+{
+"name": "Kanotrastplats Örnafälla",
+"kind": "lager",
+"lat": 56.49367,
+"lon": 13.548,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"fee": "Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/kanotrastplats-ornafalla",
+"neu": 1
+},
+{
+"name": "Kanotrastplats Timsfors",
+"kind": "lager",
+"lat": 56.49322,
+"lon": 13.60958,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"fee": "Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/kronobergs-lan/kanotrastplats-timsfors",
+"neu": 1
+},
+{
+"name": "Brammarp vindskydd",
+"kind": "lager",
+"lat": 56.36694,
+"lon": 12.94044,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/brammarp-vindskydd"
+},
+{
+"name": "Vindskydd sodra bjarekusten",
+"kind": "vindskydd",
+"lat": 56.33463,
+"lon": 12.74799,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-sodra-bjarekusten"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.33463,
+"lon": 12.74799,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Taltplats vid stora parkering vastra kullaberg",
+"kind": "lager",
+"lat": 56.30042,
+"lon": 12.45744,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/taltplats-vid-stora-parkering-vastra-kullaberg"
+},
+{
+"name": "Vindskydd brotorpet",
+"kind": "vindskydd",
+"lat": 56.29739,
+"lon": 14.39181,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-brotorpet"
+},
+{
+"name": "Brotorpet Immeln",
+"kind": "vindskydd",
+"lat": 56.29735,
+"lon": 14.39201,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.29663,
+"lon": 12.48199,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Brotorpets vastra rastplats 202c1bcb 5b64 475b b3a9 8bfb4bcf",
+"kind": "lager",
+"lat": 56.29661,
+"lon": 14.39231,
+"status": "bestätigt",
+"fee": "Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/skane-lan/brotorpets-vastra-rastplats-202c1bcb-5b64-475b-b3a9-8bfb4bcf8f05"
+},
+{
+"name": "Vindskydd josefinelust parkeringsplats",
+"kind": "vindskydd",
+"lat": 56.29638,
+"lon": 12.48176,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-josefinelust-parkeringsplats"
+},
+{
+"name": "Vindskydd himmelstorp",
+"kind": "vindskydd",
+"lat": 56.27935,
+"lon": 12.54646,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-himmelstorp"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.27829,
+"lon": 12.54725,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd skarsnas",
+"kind": "vindskydd",
+"lat": 56.27791,
+"lon": 14.34907,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-skarsnas"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.27787,
+"lon": 14.34917,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd skarsnas 2",
+"kind": "vindskydd",
+"lat": 56.27777,
+"lon": 14.34932,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-skarsnas-2"
+},
+{
+"name": "Lägerplats Skäret",
+"kind": "vindskydd",
+"lat": 56.25873,
+"lon": 12.61562,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd bolsaakra tranekarr naturreservat",
+"kind": "vindskydd",
+"lat": 56.2587,
+"lon": 12.61568,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-bolsaakra-tranekarr-naturreservat"
+},
+{
+"name": "4rest vindskydd",
+"kind": "vindskydd",
+"lat": 56.24431,
+"lon": 12.84533,
+"status": "bestätigt",
+"cap": "4",
+"src": "https://www.naturkartan.se/sv/skane-lan/4rest-vindskydd"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.2322,
+"lon": 12.68723,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd jonstorp vegeaans mynning",
+"kind": "vindskydd",
+"lat": 56.23217,
+"lon": 12.68722,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-jonstorp-vegeaans-mynning"
+},
+{
+"name": "Vindskydd jonstorp vegeaans mynning 2",
+"kind": "vindskydd",
+"lat": 56.21588,
+"lon": 12.70277,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-jonstorp-vegeaans-mynning-2"
+},
+{
+"name": "Svarteland tillganglig natur vindskydd rastplats och fagelli",
+"kind": "vindskydd",
+"lat": 56.21551,
+"lon": 12.70233,
+"status": "widersprüchlich",
+"note": "Rastplatz der Skåneleden, im Reservat Jonstorp-Vegeåns mynning ist Zelten verboten. Nur im Vindskydd schlafen.",
+"src": "https://www.naturkartan.se/sv/skane-lan/svarteland-tillganglig-natur-vindskydd-rastplats-och-fagelliv"
+},
+{
+"name": "Tomarps Ene Rönne å vindskydd, Kvidinge Åstorp",
+"kind": "vindskydd",
+"lat": 56.14875,
+"lon": 13.07551,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/tomarps-ene-astorp-vindskydd",
+"neu": 1
+},
+{
+"name": "Vindskydd goingeasen",
+"kind": "vindskydd",
+"lat": 56.10002,
+"lon": 13.75424,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-goingeasen"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.09991,
+"lon": 13.7544,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd herrevadskloster",
+"kind": "vindskydd",
+"lat": 56.09135,
+"lon": 13.21607,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-herrevadskloster"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.09135,
+"lon": 13.21607,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd herrevadskloster 2",
+"kind": "vindskydd",
+"lat": 56.08679,
+"lon": 13.25102,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-herrevadskloster-2"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.08668,
+"lon": 13.25128,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd klova hallar 2013917 klovahallar se0420155",
+"kind": "vindskydd",
+"lat": 56.08348,
+"lon": 13.12528,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-klova-hallar-2013917-klovahallar-se0420155"
+},
+{
+"name": "Vindskydd krika skog klova hallar",
+"kind": "vindskydd",
+"lat": 56.08345,
+"lon": 13.12524,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-krika-skog-klova-hallar"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.08343,
+"lon": 13.12514,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd klova hallar 2013917 klovahallar se0420155 61f1aee",
+"kind": "vindskydd",
+"lat": 56.07975,
+"lon": 13.11602,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-klova-hallar-2013917-klovahallar-se0420155-61f1aee3-23d9-4dd4-8816-acc55942e313"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.07957,
+"lon": 13.11618,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Riseberga Rönne å rastplats vindskydd, Klippan",
+"kind": "lager",
+"lat": 56.05649,
+"lon": 13.33821,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/riseberga-rastplats-vindskydd-klippan",
+"neu": 1
+},
+{
+"name": "Väderskydd",
+"kind": "vindskydd",
+"lat": 56.03812,
+"lon": 13.25246,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Rastuga Killahuset (förbokas via naturum Söderåsen)",
+"kind": "vindskydd",
+"lat": 56.03105,
+"lon": 13.25321,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Klaverod lagerplats",
+"kind": "lager",
+"lat": 56.02978,
+"lon": 13.17953,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/klaverod-lagerplats"
+},
+{
+"name": "Anslutningsled lägerplats Liagården, Skåneleden, Söderåsen Nationalpark",
+"kind": "lager",
+"lat": 56.02564,
+"lon": 13.21817,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/anslutningsled-lagerplats-liagarden-skaneleden-soderasen-nationalpark",
+"neu": 1
+},
+{
+"name": "Vindskydd",
+"kind": "vindskydd",
+"lat": 56.02497,
+"lon": 13.2293,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd 157cb05c 5968 4d1c 80a4 798b9c172cc1",
+"kind": "vindskydd",
+"lat": 56.02486,
+"lon": 13.22902,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-157cb05c-5968-4d1c-80a4-798b9c172cc1"
+},
+{
+"name": "Vindskydd",
+"kind": "vindskydd",
+"lat": 56.02485,
+"lon": 13.22899,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Liagården vindskydd",
+"kind": "vindskydd",
+"lat": 56.02483,
+"lon": 13.22928,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 56.02483,
+"lon": 13.22902,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Liagardens taltplats soderasen",
+"kind": "lager",
+"lat": 56.02467,
+"lon": 13.22885,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/liagardens-taltplats-soderasen"
+},
+{
+"name": "Anderstorp Rönne å rastplats vindskydd, Klippan",
+"kind": "lager",
+"lat": 56.01863,
+"lon": 13.36699,
+"status": "zufahrt",
+"note": "Rastplatz für Paddler an einer Kanuleden, für Radfahrer nicht gedacht.",
+"src": "https://www.naturkartan.se/sv/skane-lan/anderstorp-lagerplats-klippan",
+"neu": 1
+},
+{
+"name": "Dahlbergs taltplats soderasen",
+"kind": "lager",
+"lat": 56.01605,
+"lon": 13.26109,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/dahlbergs-taltplats-soderasen"
+},
+{
+"name": "Dahlbergs rastplats",
+"kind": "vindskydd",
+"lat": 56.01598,
+"lon": 13.26092,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/dahlbergs-rastplats"
+},
+{
+"name": "Väderskydd",
+"kind": "vindskydd",
+"lat": 56.00392,
+"lon": 13.2768,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Jallabjar lagerplats",
+"kind": "lager",
+"lat": 56.00337,
+"lon": 13.32958,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/jallabjar-lagerplats"
+},
+{
+"name": "Vindskydd gallabjer",
+"kind": "vindskydd",
+"lat": 56.00333,
+"lon": 13.32941,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-gallabjer"
+},
+{
+"name": "Vindskydd bjaret",
+"kind": "vindskydd",
+"lat": 55.9872,
+"lon": 13.49545,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-bjaret"
+},
+{
+"name": "Vindskydd bjaret 8f1d7c9c 8d0a 4452 b4be a81f2578471d",
+"kind": "vindskydd",
+"lat": 55.98712,
+"lon": 13.49508,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-bjaret-8f1d7c9c-8d0a-4452-b4be-a81f2578471d"
+},
+{
+"name": "Dagstorpssjön vindskydd",
+"kind": "vindskydd",
+"lat": 55.98702,
+"lon": 13.49508,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Lagerplats sodra hultarp vindskydd hoor",
+"kind": "lager",
+"lat": 55.98663,
+"lon": 13.40927,
+"status": "widersprüchlich",
+"note": "Lage laut Naturkartan rund 90–100 m neben dem OSM-Eintrag; Reservat Södra Hultarp verbietet Zelten.",
+"src": "https://www.naturkartan.se/sv/skane-lan/lagerplats-sodra-hultarp-vindskydd-hoor"
+},
+{
+"name": "Lagerplats sodra hultarp toalett hoor",
+"kind": "lager",
+"lat": 55.98645,
+"lon": 13.40925,
+"status": "widersprüchlich",
+"note": "Lage laut Naturkartan rund 90–100 m neben dem OSM-Eintrag; Reservat Södra Hultarp verbietet Zelten.",
+"src": "https://www.naturkartan.se/sv/skane-lan/lagerplats-sodra-hultarp-toalett-hoor"
+},
+{
+"name": "Maglebjar lagerplats",
+"kind": "lager",
+"lat": 55.97098,
+"lon": 13.5453,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/maglebjar-lagerplats"
+},
+{
+"name": "Frostavallen lagerplats",
+"kind": "lager",
+"lat": 55.9704,
+"lon": 13.51382,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/frostavallen-lagerplats"
+},
+{
+"name": "Fulltofta strovomrade bjeverod vindskydd horby",
+"kind": "vindskydd",
+"lat": 55.92132,
+"lon": 13.63245,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/fulltofta-strovomrade-bjeverod-vindskydd-horby"
+},
+{
+"name": "Sodra aspets lagerplats skaneleden",
+"kind": "lager",
+"lat": 55.89689,
+"lon": 14.27074,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/sodra-aspets-lagerplats-skaneleden"
+},
+{
+"name": "Fulltofta naturcentrum vindskydd horby",
+"kind": "vindskydd",
+"lat": 55.89097,
+"lon": 13.6424,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/fulltofta-naturcentrum-vindskydd-horby"
+},
+{
+"name": "Friseboda lagerplats skaneleden",
+"kind": "lager",
+"lat": 55.80473,
+"lon": 14.20591,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/friseboda-lagerplats-skaneleden"
+},
+{
+"name": "Lägerplats Rövarekulan",
+"kind": "vindskydd",
+"lat": 55.79939,
+"lon": 13.49647,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd 24",
+"kind": "vindskydd",
+"lat": 55.79934,
+"lon": 13.49744,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-24"
+},
+{
+"name": "Agusas rastplats",
+"kind": "lager",
+"lat": 55.7648,
+"lon": 14.01248,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/agusas-rastplats"
+},
+{
+"name": "Vindskydd nobbelovs mosse",
+"kind": "vindskydd",
+"lat": 55.7341,
+"lon": 13.15191,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-nobbelovs-mosse"
+},
+{
+"name": "Vantalängan",
+"kind": "vindskydd",
+"lat": 55.72348,
+"lon": 14.06056,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Taltplats verkean delomrade 1 2001534 verkeans dalgang se042",
+"kind": "lager",
+"lat": 55.72333,
+"lon": 14.06003,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/taltplats-verkean-delomrade-1-2001534-verkeans-dalgang-se0420075"
+},
+{
+"name": "Vindskydd verkean delomrade 1 2001534 verkeans dalgang se042",
+"kind": "vindskydd",
+"lat": 55.72333,
+"lon": 14.06039,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-verkean-delomrade-1-2001534-verkeans-dalgang-se0420075"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 55.72318,
+"lon": 14.05945,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 55.7165,
+"lon": 13.98246,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd verkeans dalgang se0420075 verkeans naturreservat ",
+"kind": "vindskydd",
+"lat": 55.71643,
+"lon": 13.98207,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-verkeans-dalgang-se0420075-verkeans-naturreservat-agusa-hallamolla"
+},
+{
+"name": "Taltplats verkeans dalgang se0420075 verkeans naturreservat ",
+"kind": "lager",
+"lat": 55.71609,
+"lon": 13.98247,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/taltplats-verkeans-dalgang-se0420075-verkeans-naturreservat-agusa-hallamolla-2014943"
+},
+{
+"name": "Vindskydd skrylle",
+"kind": "vindskydd",
+"lat": 55.69271,
+"lon": 13.36117,
+"status": "bestätigt",
+"fee": "Buchung/Gebühr laut Anbieter",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-skrylle"
+},
+{
+"name": "Vindskydd krankesjon",
+"kind": "vindskydd",
+"lat": 55.69081,
+"lon": 13.49454,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-krankesjon"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 55.67183,
+"lon": 13.33154,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Väderskydd Dalby Söderskog",
+"kind": "vindskydd",
+"lat": 55.67183,
+"lon": 13.33154,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Taltplats stenshuvuds nationalpark stenshuvud 2001830 stensh",
+"kind": "lager",
+"lat": 55.67131,
+"lon": 14.26938,
+"status": "bestätigt",
+"note": "Ausgewiesene Zeltwiese: Zelt frühestens 16 Uhr aufbauen, morgens wieder abbauen.",
+"src": "https://www.naturkartan.se/sv/skane-lan/taltplats-stenshuvuds-nationalpark-stenshuvud-2001830-stenshuvud-se0420134"
+},
+{
+"name": "Lövestads Åsar",
+"kind": "vindskydd",
+"lat": 55.65558,
+"lon": 13.86327,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd lovestads aasar",
+"kind": "vindskydd",
+"lat": 55.65548,
+"lon": 13.86318,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-lovestads-aasar"
+},
+{
+"name": "Vindskydd vaderkullen",
+"kind": "vindskydd",
+"lat": 55.635,
+"lon": 13.43379,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-vaderkullen"
+},
+{
+"name": "Häckeberga",
+"kind": "vindskydd",
+"lat": 55.59345,
+"lon": 13.44174,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd hackeberga",
+"kind": "vindskydd",
+"lat": 55.59333,
+"lon": 13.44168,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-hackeberga"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 55.58753,
+"lon": 13.39489,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd risen 2",
+"kind": "vindskydd",
+"lat": 55.58731,
+"lon": 13.3947,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-risen-2"
+},
+{
+"name": "Vindskydd risen",
+"kind": "vindskydd",
+"lat": 55.58523,
+"lon": 13.39972,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-risen"
+},
+{
+"name": "",
+"kind": "vindskydd",
+"lat": 55.58523,
+"lon": 13.39972,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd sturup",
+"kind": "vindskydd",
+"lat": 55.55641,
+"lon": 13.37764,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-sturup"
+},
+{
+"name": "Water Lily",
+"kind": "vindskydd",
+"lat": 55.55459,
+"lon": 13.31091,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd eksholm",
+"kind": "vindskydd",
+"lat": 55.55451,
+"lon": 13.31092,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-eksholm"
+},
+{
+"name": "Vindskydd svaneholm vassen",
+"kind": "vindskydd",
+"lat": 55.50059,
+"lon": 13.46867,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-svaneholm-vassen"
+},
+{
+"name": "Vindskydd",
+"kind": "vindskydd",
+"lat": 55.50055,
+"lon": 13.46943,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+},
+{
+"name": "Vindskydd sandhammaren",
+"kind": "vindskydd",
+"lat": 55.3855,
+"lon": 14.19618,
+"status": "bestätigt",
+"src": "https://www.naturkartan.se/sv/skane-lan/vindskydd-sandhammaren"
+},
+{
+"name": "Sandhammaren Vindskydd",
+"kind": "vindskydd",
+"lat": 55.3855,
+"lon": 14.19619,
+"status": "bestätigt",
+"note": "Anlage laut Naturvårdsverket",
+"src": "nv"
+}
+]
+}

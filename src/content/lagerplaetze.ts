@@ -38,5 +38,3 @@ export const LAGERPLAETZE: Lagerplatz[] = [
   { name: "Lägerplats Östra Frölunda", lat: 57.33432, lon: 13.03591, hut: true, web: NK + "vastra-gotalands-lan/lagerplats-ostra-frolunda" },
 ];
 
-/** Umgebung des Naturreservats Fegen (W, S, O, N); ob ein Punkt wirklich im Reservat liegt, sagt die Eignungskarte. */
-export const FEGEN_BBOX: [number, number, number, number] = [13.0, 57.09, 13.24, 57.27];

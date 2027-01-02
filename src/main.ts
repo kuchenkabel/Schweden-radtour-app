@@ -22,7 +22,8 @@ import {
   addDays, daysInclusive, isIsoDate, savePeople, savePlan, syncTripDates, tripDays, type Person, type TourPlan,
 } from "./plan";
 import { load, save, saveQuiet } from "./store";
-import { applyLagerplaetze, forbiddenInReserve, needsReserveCheck, resolvePins } from "./official";
+import { applyLagerplaetze, applyPruefung, resolvePins } from "./official";
+import { avoidAuto, covered, forbiddenHere, loadReserves, needsReserveCheck, reservesLoaded, sleepVerdict } from "./reserves";
 import { connect, disconnect, getState, initSync, loadConfig, makeSyncCode, normalizeRepo, parseSyncCode, syncNow, type Conflict, type SyncConfig } from "./sync";
 import { PACKLISTE, VOR_DER_TOUR, type CheckGroup } from "./content/checklists";
 import { buildSummary, summaryOutdated } from "./summary";
@@ -276,17 +277,31 @@ function rememberPins() {
   if (changed) saveQuiet("plan", S.plan).catch((e) => console.log(`[plan] ${(e as Error).message}`));
 }
 
+/** Liegt der Platz laut Eignungskarte in einem Schutzgebiet (nur außerhalb der Regeldatei gebraucht)? */
 const inReserve = (p: Poi) => p.x.res === "1" || !!S.reserve[accessKey(p)];
-const forbidden = (p: Poi) => forbiddenInReserve(p, inReserve(p));
+const forbidden = (p: Poi) => forbiddenHere(p);
+
+/** Regeldatei der Schutzgebiete einmal laden, danach neu planen (verbotene Plätze fliegen raus). */
+function ensureReserves() {
+  if (reservesLoaded()) return;
+  loadReserves().then(() => {
+    recompute();
+    if ((S.tab === "planen" || S.tab === "unterwegs") && !panel().contains(document.activeElement)) render();
+  }).catch((e) => console.log(`[schutzgebiet] ${(e as Error).message}`));
+}
 
 let reserveBusy = false;
 /** Ohne Ergebnis geprüfte Plätze (Karte fehlt): in dieser Sitzung nicht erneut laden. */
 const reserveFailed = new Set<string>();
-/** Prüft Vindskydd, die als Schlafplatz geplant sind, gegen die Schutzgebiete der Eignungskarte (nur WebApp: großer Download). */
+/**
+ * Außerhalb der Regeldatei (nördlich von Göteborg usw.): geplante Plätze gegen die Schutzgebiete der
+ * Eignungskarte prüfen und allgemein warnen (nur WebApp: großer Download).
+ */
 async function checkReserves() {
+  ensureReserves();
   if (reserveBusy || Capacitor.isNativePlatform()) return;
   const open = () => S.stages.map((s) => s.end).find((p): p is Poi => {
-    if (!p || !needsReserveCheck(p) || p.x.res === "1") return false;
+    if (!p || !needsReserveCheck(p) || p.x.res === "1" || covered(p.lon, p.lat)) return false;
     const k = accessKey(p);
     return S.reserve[k] === undefined && !reserveFailed.has(k);
   });
@@ -305,18 +320,24 @@ async function checkReserves() {
     }
   }
   reserveBusy = false;
-  if (!hit) return;
-  // Verbotene Plätze fliegen raus; recompute() prüft den Ersatz danach ebenfalls
-  recompute();
-  if ((S.tab === "planen" || S.tab === "unterwegs") && !panel().contains(document.activeElement)) render();
+  if (hit && (S.tab === "planen" || S.tab === "unterwegs") && !panel().contains(document.activeElement)) render();
 }
 
-function reserveHtml(s: Stage): string {
-  if (!s.end || !needsReserveCheck(s.end) || !inReserve(s.end)) return "";
-  return `<div class="warn" style="font-size:13px;padding-left:22px">⚠ ${forbidden(s.end)
-    ? "Naturreservat Fegen: Übernachten nur auf den offiziellen Lagerplätzen erlaubt. Bitte einen anderen Platz wählen."
-    : "Schutzgebiet: Übernachten ist oft nur auf ausgewiesenen Plätzen erlaubt. Vorschriften des Gebiets prüfen."}</div>`;
+/** Regel des Schutzgebiets für einen Schlafplatz als Zeile (leer, wenn nichts zu sagen ist). */
+function reserveLine(p: Poi | null | undefined, pad = true): string {
+  if (!p || !needsReserveCheck(p)) return "";
+  const style = pad ? ' style="font-size:13px;padding-left:22px"' : ' style="font-size:13px"';
+  const v = sleepVerdict(p);
+  if (v) {
+    const link = v.area?.url ? ` <a href="${esc(v.area.url)}" target="_blank" rel="noopener">Beschluss</a>` : "";
+    const cls = v.level === "ok" ? "muted" : "warn";
+    const icon = v.level === "forbidden" ? "⛔" : v.level === "warn" ? "⚠" : "🌲";
+    return `<div class="${cls}"${style}>${icon} ${esc(v.text)}${link}</div>`;
+  }
+  if (covered(p.lon, p.lat) || !inReserve(p)) return "";
+  return `<div class="warn"${style}>⚠ Schutzgebiet: Übernachten ist oft nur auf ausgewiesenen Plätzen erlaubt. Vorschriften des Gebiets prüfen.</div>`;
 }
+const reserveHtml = (s: Stage) => reserveLine(s.end);
 
 // ---------- Zufahrt zum Schlafplatz ----------
 const accessKey = (p: Poi) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
@@ -334,7 +355,7 @@ function accessOf(p: Poi | null | undefined): Access | undefined {
 function avoidIds(): Set<number> {
   const out = new Set<number>();
   for (const r of S.routePois) {
-    if (forbidden(r.poi)) out.add(r.poi.id);
+    if (avoidAuto(r.poi)) out.add(r.poi.id);
     if (r.poi.cat !== "zeltplatz") continue;
     const a = accessOf(r.poi);
     if (a && badAccess(r.poi, a)) out.add(r.poi.id);
@@ -939,6 +960,9 @@ async function pickStageEnd(s: Stage, id: number) {
 
 /** Kurzer Hinweis zur Verlässlichkeit eines offiziellen Platzes (eine Zeile). */
 function officialNote(p: Poi): string {
+  if (p.x.chk === "w") return "❗ widersprüchlich";
+  if (p.x.chk === "lim") return "⚠ eingeschränkt";
+  if (p.x.chk && p.cat === "vindskydd") return ["✅ online geprüft", p.x.cap ? `${p.x.cap} Pers.` : "", p.x.chkfee ? "Gebühr" : ""].filter(Boolean).join(" · ");
   if (p.cat === "vindskydd") return p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "⚪ nur OSM";
   if (p.cat === "camping") return tentInfo(p) === "ja" ? "Zelte erlaubt" : "Zelte nicht eingetragen";
   if (p.x.boat) return "✅ offiziell · Gebühr · ⚠ Zufahrt unsicher";
@@ -975,7 +999,8 @@ function moveStageEnd(day: number, radiusKm?: number) {
         const note = officialNote(a.poi);
         return `<div class="list-item click" data-info="${a.poi.id}"><span class="ico">${CAT_INFO[a.poi.cat].icon}</span>
         <div class="main"><b>${esc(poiName(a.poi))}</b><div class="muted">${esc(CAT_INFO[a.poi.cat].label)}${note ? ` · ${esc(note)}` : ""}</div>
-        <div class="muted">${km(a.km, 1)} vom geplanten Platz · ${km(a.offKm, 1)} abseits der Route${canPick ? ` · Etappe ${km(stageLen(a.alongKm, a.offKm))}` : ""}</div></div>
+        <div class="muted">${km(a.km, 1)} vom geplanten Platz · ${km(a.offKm, 1)} abseits der Route${canPick ? ` · Etappe ${km(stageLen(a.alongKm, a.offKm))}` : ""}</div>
+        ${sleepVerdict(a.poi)?.level === "warn" ? reserveLine(a.poi, false) : ""}</div>
         ${canPick ? `<button class="btn small" data-pick="${a.poi.id}">Nehmen</button>` : ""}</div>`;
       }).join("")
     : `<p class="muted">Kein offizieller Zeltplatz, Vindskydd oder Campingplatz im Umkreis von ${radius} km.</p>`;
@@ -1264,12 +1289,27 @@ const SHELTER_TYPES: Record<string, string> = {
   picnic_shelter: "Picknickdach", pavilion: "Pavillon",
 };
 
-const HIDDEN_EXTRAS = new Set(["ver", "vsrc", "neu", "off", "boat"]);
+const HIDDEN_EXTRAS = new Set(["ver", "vsrc", "neu", "off", "boat", "chk", "chknote", "chkfee", "chksrc", "lim", "nk", "cap"]);
 /** Bei buchbaren Plätzen stehen diese Angaben im Block „Buchen & Kontakt“. */
 const CONTACT_KEYS = new Set(["web", "tel", "em", "book"]);
 
 /** Hinweis, ob ein Vindskydd von einer zweiten Quelle bestätigt ist. */
+/** Ergebnis der Online-Prüfung (Naturkartan, Naturvårdsverket) als Absatz. */
+function checkHtml(p: Poi): string {
+  if (!p.x.chk) return "";
+  const src = p.x.chksrc ? ` <a href="${esc(p.x.chksrc)}" target="_blank" rel="noopener">Beschreibung des Anbieters</a>` : "";
+  const head = p.x.chk === "w" ? `<p class="warn">❗ <b>Widersprüchlich:</b> ${esc(p.x.chknote || "Quellen passen nicht zusammen.")}${src}</p>`
+    : p.x.chk === "lim" ? `<p class="warn">⚠ <b>Eingeschränkt:</b> ${esc(p.x.chknote || "Zufahrt oder Nutzung eingeschränkt.")}${src} Wird nicht automatisch eingeplant.</p>`
+    : `<p>✅ <b>Online geprüft</b>${p.x.nk ? " (nur beim Anbieter verzeichnet, nicht in OpenStreetMap)" : ""}.${p.x.chknote ? " " + esc(p.x.chknote) : ""}${src}</p>`;
+  const more = [p.x.cap ? `Platz für ${esc(p.x.cap)} Personen` : "", p.x.chkfee ? esc(p.x.chkfee) : ""].filter(Boolean).join(" · ");
+  return head + (more ? `<p class="muted">${more}</p>` : "");
+}
+
 function verifyBadge(p: Poi): string {
+  return verifyBadgeBase(p) + checkHtml(p);
+}
+
+function verifyBadgeBase(p: Poi): string {
   if (p.cat === "lager" || p.cat === "camping") {
     if (p.x.off) return `${p.x.boat ? `<p class="warn"><b>⚠ Zufahrt unsicher:</b> Der Betreiber nennt nur den Wasserweg. Laut Karte führen aber ein Waldweg und ein Pfad bis kurz vor den Platz. Vorher beim Betreiber nachfragen.</p>` : ""}<p>✅ <b>Offizieller Lagerplatz</b> (Fegen Outdoor). Übernachten nur mit Ticket.${p.x.boat || p.x.desc ? "" : " Nur einige dieser Plätze sind mit dem Rad erreichbar: Zufahrt vorher prüfen."}</p>`;
     if (p.x.neu) return `<p>🟡 <b>Offizieller Zeltplatz laut ${esc(p.x.vsrc || "Behörde")}</b>, nicht in OpenStreetMap. Lage kann ungenau sein, Regeln vor Ort beachten.</p>`;
@@ -1325,6 +1365,7 @@ function showPoi(p: Poi, pick?: { label: string; onPick: () => void }) {
   openSheet(
     `<h3>${CAT_INFO[p.cat].icon} ${esc(poiName(p))}</h3><p class="muted">${esc(CAT_INFO[p.cat].label)}${dist}</p>
     ${hint}
+    ${reserveLine(p, false)}
     ${camp}
     ${contactHtml(p, esc)}
     ${p.cat === "zeltplatz" ? "" : rows ? `<table>${rows}</table>` : `<p class="muted">Keine weiteren Angaben in OpenStreetMap.</p>`}
@@ -1948,6 +1989,7 @@ async function init() {
     S.index = await loadPois();
     try { await loadCamp(S.index); } catch (e) { console.log(`[pois] Zeltplatz-Fehler: ${(e as Error).message}`); }
     applyLagerplaetze(S.index);
+    applyPruefung(S.index);
     S.busy = "";
   } catch (e) {
     S.busy = `Ortsdaten fehlen: ${(e as Error).message}`;

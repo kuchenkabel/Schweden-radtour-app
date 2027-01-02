@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyLagerplaetze, forbiddenInReserve, resolvePins } from "./official";
+import { applyLagerplaetze, resolvePins } from "./official";
 import { LAGERPLAETZE } from "./content/lagerplaetze";
 import { PoiIndex } from "./pois";
 import { inReach } from "./stages";
@@ -30,14 +30,6 @@ describe("Offizielle Lagerplätze", () => {
     expect(inReach(p("Ramsäng"), 0.1, 3)).toBe(false);
     expect(inReach(p("Grävlingabacken"), 0.1, 3)).toBe(true);
   });
-  it("im Reservat Fegen sind nur offizielle Lagerplätze erlaubt", () => {
-    const idx = index([[0, 5711613, 1304402, "Linjeviks badplats"], [0, 5600000, 1300000, "anderswo"]]);
-    applyLagerplaetze(idx);
-    expect(forbiddenInReserve(idx.all[0], true)).toBe(true);
-    expect(forbiddenInReserve(idx.all[0], false)).toBe(false);
-    expect(forbiddenInReserve(idx.all[1], true)).toBe(false);
-    expect(forbiddenInReserve(idx.all.find((p) => p.x.off)!, true)).toBe(false);
-  });
 });
 
 describe("Fixierte Plätze bei Datenupdates", () => {
@@ -52,5 +44,32 @@ describe("Fixierte Plätze bei Datenupdates", () => {
   it("lässt einen verschwundenen Platz weg, statt einen fremden zu nehmen", () => {
     const first = resolvePins([1], [], alt);
     expect(resolvePins(first.pinned, first.refs, index([[0, 5600000, 1300000, "A"], [0, 5500000, 1300000, "X"]])).pinned).toEqual([]);
+  });
+});
+
+describe("Online-Prüfung der Plätze", () => {
+  it("hängt den Status an den nahen Eintrag, ergänzt Anbieter-Plätze und plant eingeschränkte nicht ein", async () => {
+    const { applyPruefung } = await import("./official");
+    const idx = index([[0, 5700000, 1300000, "Vindskydd A"]]);
+    applyPruefung(idx, [
+      { name: "A", kind: "vindskydd", lat: 57.00050, lon: 13.0, status: "bestätigt", cap: "4–5", src: "https://www.naturkartan.se/sv/x/a" },
+      { name: "Kanotplats", kind: "lager", lat: 56.5, lon: 13.5, status: "zufahrt", note: "Nur für Paddler", src: "https://www.naturkartan.se/sv/x/b", neu: 1 },
+      { name: "Nur OSM fehlt", kind: "vindskydd", lat: 56.0, lon: 13.0, status: "bestätigt", src: "nv" },
+    ]);
+    expect(idx.all[0].x.chk).toBe("ok");
+    expect(idx.all[0].x.cap).toBe("4–5");
+    const kanot = idx.all.find((p) => p.name === "Kanotplats")!;
+    expect(kanot.cat).toBe("lager");
+    expect(inReach(kanot, 0.1, 3)).toBe(false);
+    expect(idx.all.length).toBe(2);
+  });
+  it("die echte Prüfliste lässt sich anwenden", async () => {
+    const { applyPruefung } = await import("./official");
+    const idx = index([]);
+    applyLagerplaetze(idx);
+    applyPruefung(idx);
+    expect(idx.all.some((p) => p.x.nk)).toBe(true);
+    // Fegen-Lagerplätze bleiben bei der Betreiberliste
+    expect(idx.all.filter((p) => /Bökenäs/.test(p.name)).length).toBe(1);
   });
 });
