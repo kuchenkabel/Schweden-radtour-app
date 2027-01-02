@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyLagerplaetze, forbiddenInReserve, resolvePins } from "./official";
+import { applyLagerplaetze, resolvePins } from "./official";
 import { LAGERPLAETZE } from "./content/lagerplaetze";
 import { PoiIndex } from "./pois";
 import { inReach } from "./stages";
@@ -29,14 +29,6 @@ describe("Offizielle Lagerplätze", () => {
     const p = (n: string) => idx.all.find((q) => q.name.includes(n))!;
     expect(inReach(p("Ramsäng"), 0.1, 3)).toBe(false);
     expect(inReach(p("Grävlingabacken"), 0.1, 3)).toBe(true);
-  });
-  it("im Reservat Fegen sind nur offizielle Lagerplätze erlaubt", () => {
-    const idx = index([[0, 5711613, 1304402, "Linjeviks badplats"], [0, 5600000, 1300000, "anderswo"]]);
-    applyLagerplaetze(idx);
-    expect(forbiddenInReserve(idx.all[0], true)).toBe(true);
-    expect(forbiddenInReserve(idx.all[0], false)).toBe(false);
-    expect(forbiddenInReserve(idx.all[1], true)).toBe(false);
-    expect(forbiddenInReserve(idx.all.find((p) => p.x.off)!, true)).toBe(false);
   });
 });
 

@@ -1,7 +1,7 @@
 /** Von Hand geprüfte offizielle Lagerplätze und Schutzgebiete, in denen nur dort übernachtet werden darf. */
 import { haversineKm } from "./geo";
 import type { Cat, Poi, PoiIndex } from "./pois";
-import { FEGEN_BBOX, FEGEN_FEE, FEGEN_TICKET, LAGERPLAETZE } from "./content/lagerplaetze";
+import { FEGEN_FEE, FEGEN_TICKET, LAGERPLAETZE } from "./content/lagerplaetze";
 
 const SAME = new Set<Cat>(["lager", "vindskydd", "camping"]);
 
@@ -26,13 +26,6 @@ export function applyLagerplaetze(index: PoiIndex): void {
     else index.add([{ cat: "lager", lat: l.lat, lon: l.lon, name: l.name, x }]);
   }
 }
-
-/** Plätze ohne Betreiber, für die Schutzgebietsregeln gelten. */
-export const needsReserveCheck = (p: Poi) => p.cat === "vindskydd" || p.cat === "zeltplatz";
-
-/** Liegt der Platz im Naturreservat Fegen, ohne offizieller Lagerplatz zu sein? Dort ist Übernachten verboten. */
-export const forbiddenInReserve = (p: Poi, inReserve: boolean) =>
-  inReserve && needsReserveCheck(p) && p.lon >= FEGEN_BBOX[0] && p.lat >= FEGEN_BBOX[1] && p.lon <= FEGEN_BBOX[2] && p.lat <= FEGEN_BBOX[3];
 
 export interface PinRef { id: number; lat: number; lon: number; cat: Cat }
 
