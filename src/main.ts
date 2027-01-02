@@ -869,7 +869,10 @@ async function pickStageEnd(s: Stage, id: number) {
 function officialNote(p: Poi): string {
   if (p.cat === "vindskydd") return p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "⚪ nur OSM";
   if (p.cat === "camping") return tentInfo(p) === "ja" ? "Zelte erlaubt" : "Zelte nicht eingetragen";
-  if (p.cat === "lager") return p.x.fee && p.x.fee !== "no" ? "Gebühr" : "";
+  if (p.cat === "lager") {
+    const src = p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "";
+    return [src, p.x.fee && p.x.fee !== "no" ? "Gebühr" : ""].filter(Boolean).join(" · ");
+  }
   return "";
 }
 
@@ -1190,6 +1193,11 @@ const CONTACT_KEYS = new Set(["web", "tel", "em", "book"]);
 
 /** Hinweis, ob ein Vindskydd von einer zweiten Quelle bestätigt ist. */
 function verifyBadge(p: Poi): string {
+  if (p.cat === "lager" || p.cat === "camping") {
+    if (p.x.neu) return `<p>🟡 <b>Offizieller Zeltplatz laut ${esc(p.x.vsrc || "Behörde")}</b>, nicht in OpenStreetMap. Lage kann ungenau sein, Regeln vor Ort beachten.</p>`;
+    if (p.x.ver) return `<p>✅ <b>Auch bei ${esc(p.x.vsrc || (p.x.ver === "nv" ? "Naturvårdsverket" : "Kommune"))} verzeichnet</b> (zweite, unabhängige Quelle).</p>`;
+    return "";
+  }
   if (p.cat !== "vindskydd") return "";
   if (p.x.neu)
     return `<p>🟡 <b>Nur bei ${esc(p.x.vsrc || "einer Behörde")} verzeichnet</b>, nicht in OpenStreetMap. Lage kann ungenau sein.</p>`;

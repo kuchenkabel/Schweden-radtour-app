@@ -39,7 +39,7 @@ jobs:
             nw/railway=station,halt \
             -o filtered.osm.pbf
           osmium export filtered.osm.pbf -f geojsonseq -a timestamp -o filtered.geojsonseq
-      - name: Vergleichsdaten für Vindskydd laden (Naturvårdsverket, Kommunen)
+      - name: Vergleichsdaten für Vindskydd und Zeltplätze laden (Naturvårdsverket, Kommunen)
         run: python3 scripts/fetch_refs.py refs.json
       - name: Kompakte POI-Datei bauen
         run: |
