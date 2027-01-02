@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cumulativeKm, type LonLat } from "./geo";
-import { PoiIndex, poisAlongRoute } from "./pois";
+import { PoiIndex, poisAlongRoute, withPinned } from "./pois";
 import { DEFAULT_SETTINGS, fitToDays, planStages, toDayPlan } from "./stages";
 
 // Gerade Route nach Norden, ca. 300 km, Punkte alle ~1 km
@@ -32,6 +32,18 @@ describe("planStages", () => {
       expect(s.end?.cat).toBe("camping");
     }
     expect(stages[stages.length - 1].toKm).toBeCloseTo(cum[cum.length - 1], 1);
+  });
+
+  it("nimmt einen von Hand gewählten Platz 5 km abseits der Route", () => {
+    const pts: [string, number][] = [];
+    for (let km = 10; km < 300; km += 7) pts.push(["camping", km]);
+    const idx = index(pts);
+    // Zeltplatz ~5 km östlich der Route bei km 45
+    idx.add([{ cat: "camping", lat: 55.5 + 45 / 111, lon: 13.08, name: "abseits", x: { tent: "yes" } }]);
+    const id = idx.all.length - 1;
+    const rp = withPinned(poisAlongRoute(idx, line, 3, cum), idx, line, cum, [id]);
+    const stages = planStages(line, cum, rp, DEFAULT_SETTINGS, [id]);
+    expect(stages.some((s) => s.end?.id === id)).toBe(true);
   });
 
   it("respektiert gepinnte Schlafplätze", () => {
