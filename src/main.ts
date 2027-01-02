@@ -22,7 +22,7 @@ import {
   addDays, daysInclusive, isIsoDate, savePeople, savePlan, syncTripDates, tripDays, type Person, type TourPlan,
 } from "./plan";
 import { load, save, saveQuiet } from "./store";
-import { applyLagerplaetze, resolvePins } from "./official";
+import { applyLagerplaetze, applyPruefung, resolvePins } from "./official";
 import { avoidAuto, covered, forbiddenHere, loadReserves, needsReserveCheck, reservesLoaded, sleepVerdict } from "./reserves";
 import { connect, disconnect, getState, initSync, loadConfig, makeSyncCode, normalizeRepo, parseSyncCode, syncNow, type Conflict, type SyncConfig } from "./sync";
 import { PACKLISTE, VOR_DER_TOUR, type CheckGroup } from "./content/checklists";
@@ -950,6 +950,9 @@ async function pickStageEnd(s: Stage, id: number) {
 
 /** Kurzer Hinweis zur Verlässlichkeit eines offiziellen Platzes (eine Zeile). */
 function officialNote(p: Poi): string {
+  if (p.x.chk === "w") return "❗ widersprüchlich";
+  if (p.x.chk === "lim") return "⚠ eingeschränkt";
+  if (p.x.chk && p.cat === "vindskydd") return ["✅ online geprüft", p.x.cap ? `${p.x.cap} Pers.` : "", p.x.chkfee ? "Gebühr" : ""].filter(Boolean).join(" · ");
   if (p.cat === "vindskydd") return p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "⚪ nur OSM";
   if (p.cat === "camping") return tentInfo(p) === "ja" ? "Zelte erlaubt" : "Zelte nicht eingetragen";
   if (p.x.boat) return "✅ offiziell · Gebühr · ⚠ Zufahrt unsicher";
@@ -1276,12 +1279,27 @@ const SHELTER_TYPES: Record<string, string> = {
   picnic_shelter: "Picknickdach", pavilion: "Pavillon",
 };
 
-const HIDDEN_EXTRAS = new Set(["ver", "vsrc", "neu", "off", "boat"]);
+const HIDDEN_EXTRAS = new Set(["ver", "vsrc", "neu", "off", "boat", "chk", "chknote", "chkfee", "chksrc", "lim", "nk", "cap"]);
 /** Bei buchbaren Plätzen stehen diese Angaben im Block „Buchen & Kontakt“. */
 const CONTACT_KEYS = new Set(["web", "tel", "em", "book"]);
 
 /** Hinweis, ob ein Vindskydd von einer zweiten Quelle bestätigt ist. */
+/** Ergebnis der Online-Prüfung (Naturkartan, Naturvårdsverket) als Absatz. */
+function checkHtml(p: Poi): string {
+  if (!p.x.chk) return "";
+  const src = p.x.chksrc ? ` <a href="${esc(p.x.chksrc)}" target="_blank" rel="noopener">Beschreibung des Anbieters</a>` : "";
+  const head = p.x.chk === "w" ? `<p class="warn">❗ <b>Widersprüchlich:</b> ${esc(p.x.chknote || "Quellen passen nicht zusammen.")}${src}</p>`
+    : p.x.chk === "lim" ? `<p class="warn">⚠ <b>Eingeschränkt:</b> ${esc(p.x.chknote || "Zufahrt oder Nutzung eingeschränkt.")}${src} Wird nicht automatisch eingeplant.</p>`
+    : `<p>✅ <b>Online geprüft</b>${p.x.nk ? " (nur beim Anbieter verzeichnet, nicht in OpenStreetMap)" : ""}.${p.x.chknote ? " " + esc(p.x.chknote) : ""}${src}</p>`;
+  const more = [p.x.cap ? `Platz für ${esc(p.x.cap)} Personen` : "", p.x.chkfee ? esc(p.x.chkfee) : ""].filter(Boolean).join(" · ");
+  return head + (more ? `<p class="muted">${more}</p>` : "");
+}
+
 function verifyBadge(p: Poi): string {
+  return verifyBadgeBase(p) + checkHtml(p);
+}
+
+function verifyBadgeBase(p: Poi): string {
   if (p.cat === "lager" || p.cat === "camping") {
     if (p.x.off) return `${p.x.boat ? `<p class="warn"><b>⚠ Zufahrt unsicher:</b> Der Betreiber nennt nur den Wasserweg. Laut Karte führen aber ein Waldweg und ein Pfad bis kurz vor den Platz. Vorher beim Betreiber nachfragen.</p>` : ""}<p>✅ <b>Offizieller Lagerplatz</b> (Fegen Outdoor). Übernachten nur mit Ticket.${p.x.boat || p.x.desc ? "" : " Nur einige dieser Plätze sind mit dem Rad erreichbar: Zufahrt vorher prüfen."}</p>`;
     if (p.x.neu) return `<p>🟡 <b>Offizieller Zeltplatz laut ${esc(p.x.vsrc || "Behörde")}</b>, nicht in OpenStreetMap. Lage kann ungenau sein, Regeln vor Ort beachten.</p>`;
@@ -1961,6 +1979,7 @@ async function init() {
     S.index = await loadPois();
     try { await loadCamp(S.index); } catch (e) { console.log(`[pois] Zeltplatz-Fehler: ${(e as Error).message}`); }
     applyLagerplaetze(S.index);
+    applyPruefung(S.index);
     S.busy = "";
   } catch (e) {
     S.busy = `Ortsdaten fehlen: ${(e as Error).message}`;

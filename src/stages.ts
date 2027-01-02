@@ -62,7 +62,7 @@ export const MAX_WILD_OFF_KM = 1;
 
 /** Kommt der Schlafplatz bei diesem Abstand zur Route in Frage? */
 export const inReach = (p: Poi, offKm: number, corridorKm: number) =>
-  !p.x?.boat && offKm <= (p.cat === "zeltplatz" ? Math.min(corridorKm, MAX_WILD_OFF_KM) : corridorKm);
+  !p.x?.boat && !p.x?.lim && p.x?.chk !== "w" && offKm <= (p.cat === "zeltplatz" ? Math.min(corridorKm, MAX_WILD_OFF_KM) : corridorKm);
 
 /** Zuschlag für den Abstand zur Route: nur für Plätze im Wald, am strengsten für Wildplätze. */
 export function offPenalty(p: Poi, offKm: number): number {
