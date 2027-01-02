@@ -2,7 +2,7 @@
 """Wandelt einen osmium-GeoJSON-Seq-Export in die kompakte POI-Datei der App um.
 
 Aufruf: build_pois.py <eingabe.geojsonseq> <ausgabe.json> [refs.json]
-refs.json (optional, von fetch_refs.py): unabhängige Vindskydd-Standorte zum Gegenprüfen.
+refs.json (optional, von fetch_refs.py): unabhängige Vindskydd- und Zeltplatz-Standorte zum Gegenprüfen.
 Ausgabeformat (Version 1):
   {"v":1,"generated":"YYYY-MM-DD","source":"...","cats":[...],
    "pois":[[catIndex, lat_e5, lon_e5, name, {extras}], ...]}
@@ -147,14 +147,8 @@ def osm_month(ts):
     return str(ts)[:7]
 
 
-def verify(pois, counts, refs):
-    """Gleicht Vindskydd/Unterstände mit unabhängigen Quellen ab.
-
-    Treffer im Umkreis von 150 m: extras "ver" = Quelle (nv/kom), "vsrc" = Organisation;
-    ein Unterstand mit Treffer wird zum Vindskydd. Referenzpunkte ohne OSM-Gegenstück
-    kommen als neue Vindskydd hinzu (extras "neu" = "1").
-    """
-    vi, un = CAT_INDEX["vindskydd"], CAT_INDEX["unterstand"]
+def _match(pois, refs, cats, prefer, on_hit, on_miss):
+    """Ordnet jeden Referenzpunkt dem nächsten POI der Kategorien `cats` im Umkreis von MATCH_M zu."""
     grid = {}
 
     def key(lat, lon):
@@ -164,9 +158,8 @@ def verify(pois, counts, refs):
         grid.setdefault(key(p[1], p[2]), []).append(p)
 
     for p in pois:
-        if p[0] in (vi, un):
+        if p[0] in cats:
             put(p)
-    stats = {"bestaetigt": 0, "hochgestuft": 0, "neu": 0}
     for r in refs:
         lat, lon = round(r["lat"] * 1e5), round(r["lon"] * 1e5)
         ky, kx = key(lat, lon)
@@ -176,11 +169,36 @@ def verify(pois, counts, refs):
             for dx in (-1, 0, 1):
                 for p in grid.get((ky + dy, kx + dx), []):
                     d = math.hypot((p[1] - lat) * 1.11, (p[2] - lon) * 1.11 * coslat)
-                    if d < best_d or (best is not None and d == best_d and p[0] == vi):
+                    if d < best_d or (best is not None and d == best_d and p[0] == prefer):
                         best, best_d = p, d
         if best is not None:
             if len(best) < 5:
                 best.append({})
+            on_hit(best, r)
+            if not best[3] and r.get("name"):
+                best[3] = r["name"]
+        else:
+            p = on_miss(r, lat, lon)
+            pois.append(p)
+            put(p)
+
+
+def verify(pois, counts, refs):
+    """Gleicht Vindskydd und Zeltplätze mit unabhängigen Quellen ab.
+
+    Vindskydd: Treffer im Umkreis von 150 m: extras "ver" = Quelle (nv/kom), "vsrc" = Organisation;
+    ein Unterstand mit Treffer wird zum Vindskydd. Referenzpunkte ohne OSM-Gegenstück
+    kommen als neue Vindskydd hinzu (extras "neu" = "1").
+    Zeltplätze (kind "zelt"): Treffer bei einfachem Zeltplatz oder Campingplatz bekommt "ver"/"vsrc",
+    sonst kommt ein neuer einfacher Zeltplatz ("lager", "neu" = "1") hinzu.
+    """
+    vi, un, la, ca = CAT_INDEX["vindskydd"], CAT_INDEX["unterstand"], CAT_INDEX["lager"], CAT_INDEX["camping"]
+
+    for kind, cats, prefer, new_cat in (("vindskydd", (vi, un), vi, vi), ("zelt", (la, ca), la, la)):
+        stats = {"bestaetigt": 0, "hochgestuft": 0, "neu": 0}
+        sel = [r for r in refs if r.get("kind", "vindskydd") == kind]
+
+        def hit(best, r):
             ex = best[4]
             if "ver" not in ex:
                 stats["bestaetigt"] += 1
@@ -191,15 +209,14 @@ def verify(pois, counts, refs):
                 counts["unterstand"] -= 1
                 counts["vindskydd"] += 1
                 stats["hochgestuft"] += 1
-            if not best[3] and r.get("name"):
-                best[3] = r["name"]
-        else:
-            p = [vi, lat, lon, r.get("name", ""), {"ver": r["src"], "vsrc": r.get("org", "")[:60], "neu": "1"}]
-            pois.append(p)
-            put(p)
-            counts["vindskydd"] += 1
+
+        def miss(r, lat, lon, new_cat=new_cat):
+            counts[CATS[new_cat]] += 1
             stats["neu"] += 1
-    print(f"Gegenprüfung: {len(refs)} Referenzen, " + ", ".join(f"{k} {v}" for k, v in stats.items()))
+            return [new_cat, lat, lon, r.get("name", ""), {"ver": r["src"], "vsrc": r.get("org", "")[:60], "neu": "1"}]
+
+        _match(pois, sel, cats, prefer, hit, miss)
+        print(f"Gegenprüfung {kind}: {len(sel)} Referenzen, " + ", ".join(f"{k} {v}" for k, v in stats.items()))
 
 
 def main(src, dst, refs_path=None):

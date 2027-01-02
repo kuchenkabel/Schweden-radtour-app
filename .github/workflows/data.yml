@@ -16,6 +16,11 @@ on:
       - scripts/fetch_refs.py
       - .github/workflows/data.yml
 
+concurrency:
+  # Neuer Stand im Pull Request ersetzt den alten Lauf (mehrere Downloads zugleich bremst Geofabrik aus)
+  group: data-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: write
 
@@ -27,7 +32,10 @@ jobs:
       - name: osmium installieren
         run: sudo apt-get update && sudo apt-get install -y osmium-tool
       - name: OSM-Extrakt Schweden laden
-        run: curl -sSfL -o sweden.osm.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf
+        run: |
+          # Geofabrik ist ab und zu kurz weg: erst warten, dann Ersatzserver (OSM Frankreich)
+          curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o sweden.osm.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf \
+            || curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors -o sweden.osm.pbf https://download.openstreetmap.fr/extracts/europe/sweden-latest.osm.pbf
       - name: POIs filtern
         run: |
           osmium tags-filter sweden.osm.pbf \
@@ -39,7 +47,7 @@ jobs:
             nw/railway=station,halt \
             -o filtered.osm.pbf
           osmium export filtered.osm.pbf -f geojsonseq -a timestamp -o filtered.geojsonseq
-      - name: Vergleichsdaten für Vindskydd laden (Naturvårdsverket, Kommunen)
+      - name: Vergleichsdaten für Vindskydd und Zeltplätze laden (Naturvårdsverket, Kommunen)
         run: python3 scripts/fetch_refs.py refs.json
       - name: Kompakte POI-Datei bauen
         run: |

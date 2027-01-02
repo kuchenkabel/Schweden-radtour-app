@@ -54,7 +54,7 @@ export const EXTRA_LABELS: Record<string, string> = {
   oh: "Öffnungszeiten", web: "Webseite", tel: "Telefon", em: "E-Mail", book: "Online buchen", op: "Betreiber", fee: "Gebühr",
   dw: "Trinkwasser", wc: "Toiletten", sh: "Dusche", wm: "Waschmaschine", res: "Reservierung",
   tent: "Zelte", cap: "Kapazität", fire: "Feuerstelle", bike: "Fahrrad", rs: "Rollstuhl",
-  desc: "Beschreibung", acc: "Zugang", chk: "Zuletzt in OSM geprüft", typ: "Art (OSM)", ts: "Zuletzt in OSM bearbeitet",
+  desc: "Beschreibung", hut: "Vindskydd", acc: "Zugang", chk: "Zuletzt in OSM geprüft", typ: "Art (OSM)", ts: "Zuletzt in OSM bearbeitet",
 };
 
 /** Einfaches Gitter-Raster für schnelle Umkreis-Abfragen (Zelle ca. 0,1° = ~6-11 km). */
@@ -92,6 +92,13 @@ export class PoiIndex {
       if (!cell) this.grid.set(k, (cell = []));
       cell.push(p);
     }
+  }
+
+  /** Nimmt einen doppelten Eintrag aus Suche und Karte; die ids der übrigen bleiben gleich. */
+  hide(p: Poi) {
+    p.cat = "unterstand";
+    const k = this.key(p.lon, p.lat);
+    this.grid.set(k, (this.grid.get(k) ?? []).filter((q) => q !== p));
   }
 
   private key(lon: number, lat: number) {

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Lädt unabhängige Vergleichsdaten für Vindskydd (ohne Anmeldung, offene Lizenzen).
+"""Lädt unabhängige Vergleichsdaten für Vindskydd und Zeltplätze (ohne Anmeldung, offene Lizenzen).
 
 Quellen:
   * Naturvårdsverket "Leder och friluftsanordningar" (CC0): Anordnungen in Naturreservaten
-    und Nationalparks, u.a. Typ "Vindskydd". WFS, Ausgabe GeoJSON in WGS84.
-  * Offene Geodaten von Kommunen auf ArcGIS Hub (Suche nach "vindskydd").
+    und Nationalparks, u.a. Typ "Vindskydd" und "Tältplats". WFS, Ausgabe GeoJSON in WGS84.
+  * Offene Geodaten von Kommunen auf ArcGIS Hub (Suche nach "vindskydd" und "tältplats").
 
-Ausgabe: refs.json = [{"lat":..,"lon":..,"src":"nv"|"kom","name":..,"org":..}, ...]
+Ausgabe: refs.json = [{"lat":..,"lon":..,"src":"nv"|"kom","kind":"vindskydd"|"zelt","name":..,"org":..}, ...]
 Fehler einzelner Quellen brechen nicht ab (Datenpaket soll trotzdem entstehen).
 
 Aufruf: fetch_refs.py <ausgabe.json>
@@ -50,8 +50,33 @@ def point_of(geom):
     return None
 
 
+ZELT_WORDS = ("tältplats", "taltplats", "tältområde", "lägerplats", "lagerplats", "naturcamping")
+
+
+def kind_of(props):
+    """'vindskydd', 'zelt' (offizieller Zeltplatz) oder None, nach den Texten der Attribute."""
+    texts = [v.lower() for v in props.values() if isinstance(v, str)]
+    if any("vindskydd" in t for t in texts):
+        return "vindskydd"
+    if any(w in t for t in texts for w in ZELT_WORDS):
+        return "zelt"
+    return None
+
+
 def is_vindskydd(props):
-    return any(isinstance(v, str) and "vindskydd" in v.lower() for v in props.values())
+    return kind_of(props) == "vindskydd"
+
+
+def log_types(features):
+    """Häufigste Werte der Typ-Felder ins Log (zum Nachsehen, welche Anordnungsarten es gibt)."""
+    from collections import Counter
+    c = Counter()
+    for f in features:
+        for k, v in (f.get("properties") or {}).items():
+            if isinstance(v, str) and "typ" in k.lower():
+                c[f"{k}={v}"] += 1
+    for kv, n in c.most_common(60):
+        print(f"    {n:6d}  {kv}", file=sys.stderr)
 
 
 def name_of(props):
@@ -91,30 +116,42 @@ def fetch_nv():
     if fc is None:
         raise RuntimeError("WFS-Antwort ist kein GeoJSON: " + " | ".join(errors))
     out = []
+    log_types(fc.get("features") or [])
     for f in fc.get("features") or []:
         p = f.get("properties") or {}
         pt = point_of(f.get("geometry"))
-        if not pt or not is_vindskydd(p):
+        kind = kind_of(p)
+        # Zeltplatz nur nach der Objektart: Texte erwähnen Zeltplätze auch auf Tafeln und an Feuerstellen
+        if kind == "zelt" and "tältplats" not in (str(p.get("Typ")).lower(), str(p.get("Undertyp")).lower()):
+            continue
+        if not pt or not kind:
             continue
         lon, lat = pt
         if not in_sweden(lon, lat):  # Achsen vertauscht?
             lon, lat = lat, lon
         if in_sweden(lon, lat):
-            out.append({"lat": lat, "lon": lon, "src": "nv", "name": name_of(p), "org": "Naturvårdsverket"})
+            out.append({"lat": lat, "lon": lon, "src": "nv", "kind": kind, "name": name_of(p), "org": "Naturvårdsverket"})
     print(f"  NV: {len(fc.get('features') or [])} Anordnungen insgesamt", file=sys.stderr)
     return out
 
 
 def fetch_hub():
     out, seen = [], set()
-    q = urllib.parse.urlencode({"q": "vindskydd", "page[size]": 100})
+    for word, kind in (("vindskydd", "vindskydd"), ("tältplats", "zelt")):
+        out += fetch_hub_word(word, kind, seen)
+    return out
+
+
+def fetch_hub_word(word, kind, seen):
+    out = []
+    q = urllib.parse.urlencode({"q": word, "page[size]": 100})
     res = json.loads(get(f"{HUB}?{q}"))
     for d in res.get("data", []):
         a = d.get("attributes", {})
         url = a.get("url") or ""
         if "FeatureServer" not in url and "MapServer" not in url:
             continue
-        if "vindskydd" not in (a.get("name") or "").lower() or url in seen:
+        if word not in (a.get("name") or "").lower() or url in seen:
             continue
         seen.add(url)
         org = a.get("organization") or ""
@@ -133,7 +170,7 @@ def fetch_hub():
         for f in fc.get("features") or []:
             pt = point_of(f.get("geometry"))
             if pt and in_sweden(*pt):
-                out.append({"lat": pt[1], "lon": pt[0], "src": "kom", "name": name_of(f.get("properties") or {}), "org": org})
+                out.append({"lat": pt[1], "lon": pt[0], "src": "kom", "kind": kind, "name": name_of(f.get("properties") or {}), "org": org})
                 n += 1
         print(f"  Kommune {org}: {n}", file=sys.stderr)
     return out
@@ -144,7 +181,8 @@ def main(dst):
     for label, fn in (("Naturvårdsverket", fetch_nv), ("Kommunen (ArcGIS Hub)", fetch_hub)):
         try:
             got = fn()
-            print(f"{label}: {len(got)} Vindskydd", file=sys.stderr)
+            nz = sum(1 for r in got if r.get("kind") == "zelt")
+            print(f"{label}: {len(got) - nz} Vindskydd, {nz} Zeltplätze", file=sys.stderr)
             refs += got
         except Exception as e:  # noqa: BLE001
             print(f"WARNUNG {label} nicht geladen: {e}", file=sys.stderr)
