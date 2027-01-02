@@ -104,9 +104,11 @@ function one(p: Poi, r: Reserve): Verdict {
   const extra = r.note ? ` (${r.note})` : "";
   switch (r.rule) {
     case "verboten":
-      return p.x.off
-        ? { level: "warn", area: r, text: `${where}: Zelten ist laut Beschluss verboten, der Platz ist aber offiziell ausgewiesen. Vor Ort Schilder beachten.` }
-        : { level: "forbidden", area: r, text: `${where}: Übernachten im Zelt verboten${extra}. Bitte einen anderen Platz wählen.` };
+      if (p.x.off) return { level: "warn", area: r, text: `${where}: Zelten ist laut Beschluss verboten, der Platz ist aber offiziell ausgewiesen. Vor Ort Schilder beachten.` };
+      // Das Verbot gilt dem Zelt: im Vindskydd selbst schlafen ist erlaubt (Länsstyrelsen baut sie dafür, z. B. Skärbäck)
+      if (p.cat === "vindskydd")
+        return { level: "warn", area: r, text: `${where}: Zelt aufstellen verboten${extra}. Schlafen nur im Vindskydd selbst${isDesignated(p) ? "" : "; Platz nicht als offiziell bestätigt"}.` };
+      return { level: "forbidden", area: r, text: `${where}: Übernachten im Zelt verboten${extra}. Bitte einen anderen Platz wählen.` };
     case "lager":
       if (isDesignated(p)) return { level: "ok", area: r, text: `${where}: Übernachten nur auf ausgewiesenen Plätzen, dieser ist offiziell${nights(r.n) ? ", " + nights(r.n).trim() : ""}.` };
       if (p.cat === "zeltplatz") return { level: "forbidden", area: r, text: `${where}: Übernachten nur auf ausgewiesenen Plätzen${extra}. Bitte einen anderen Platz wählen.` };
@@ -137,5 +139,8 @@ export const forbiddenHere = (p: Poi) => sleepVerdict(p)?.level === "forbidden";
 /** Nicht automatisch einplanen: verboten oder im Gebiet "nur ausgewiesene Plätze" ohne Bestätigung. */
 export function avoidAuto(p: Poi): boolean {
   const v = sleepVerdict(p);
-  return !!v && (v.level === "forbidden" || (v.level === "warn" && v.area?.rule === "lager"));
+  if (!v) return false;
+  if (v.level === "forbidden") return true;
+  // Nur bestätigte Vindskydd automatisch einplanen, wo Zelten verboten oder nur auf Lagerplätzen erlaubt ist
+  return v.level === "warn" && (v.area?.rule === "lager" || v.area?.rule === "verboten") && !isDesignated(p);
 }

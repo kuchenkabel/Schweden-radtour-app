@@ -24,11 +24,14 @@ describe("Schutzgebietsregeln", () => {
     expect(reservesAt(13.05, 57.05)).toEqual([]);
     expect(reservesAt(13.2, 57.02)).toEqual([]);
   });
-  it("verboten: Wildplatz und Vindskydd raus, offizieller Lagerplatz bleibt mit Hinweis", () => {
+  it("verboten: Wildplatz raus, Vindskydd nur zum Schlafen darin, offizieller Lagerplatz bleibt mit Hinweis", () => {
     setReserves({ v: 1, gebiete: [area("1", "verboten")] as any });
     const i = idx([at(1, 57.02, 13.02), at(0, 57.02, 13.03, { ver: "1" }), at(2, 57.03, 13.02, { off: "1" }), at(3, 57.02, 13.02)]);
     expect(sleepVerdict(i.all[0])?.level).toBe("forbidden");
-    expect(sleepVerdict(i.all[1])?.level).toBe("forbidden");
+    expect(sleepVerdict(i.all[1])?.level).toBe("warn");
+    expect(sleepVerdict(i.all[1])?.text).toContain("nur im Vindskydd");
+    expect(avoidAuto(i.all[1])).toBe(false); // von der Behörde bestätigt
+    expect(avoidAuto(idx([at(0, 57.02, 13.03)]).all[0])).toBe(true); // nur OSM
     expect(sleepVerdict(i.all[2])?.level).toBe("warn");
     expect(sleepVerdict(i.all[3])).toBeNull(); // Campingplatz: Betreiber regelt
   });
