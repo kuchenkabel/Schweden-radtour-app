@@ -3,6 +3,7 @@
  * nach Uhrzeit, bereits gefahrenen Kilometern und Ermüdung.
  */
 import { CAT_INFO, isSleepSpot, tentInfo, type Poi, type PoiIndex } from "./pois";
+import { indexAtKm, projectOnLine, type LonLat } from "./geo";
 import type { StageSettings } from "./stages";
 
 /** Bevorzugung je Schlafplatz-Typ (kleiner = besser). */
@@ -158,4 +159,46 @@ export function rankSleep(cands: Candidate[], b: Budget, index: PoiIndex | null,
     out.push({ ...c, effKm, score, water: waterLabel(c.poi, index), note });
   }
   return out.sort((a, b) => a.score - b.score).slice(0, max);
+}
+
+/** Offizielle Schlafplätze (keine berechneten Wildcamping-Kandidaten). */
+export const OFFICIAL_SLEEP_CATS = new Set(["vindskydd", "lager", "camping", "stf", "hostel", "huette"]);
+/** Bis zu diesem Abstand von der Route lässt sich ein Platz von Hand als Schlafplatz festlegen. */
+export const PIN_MAX_OFF_KM = 10;
+
+export interface NearbySpot {
+  poi: Poi;
+  /** Luftlinie vom geplanten Schlafplatz */
+  km: number;
+  /** Position auf der Route (km) */
+  alongKm: number;
+  /** Abstand zur Route */
+  offKm: number;
+}
+
+/**
+ * Offizielle Zeltplätze, Vindskydd, Campingplätze und Hütten im Umkreis eines Punktes,
+ * mit Luftlinie und Abstand zur Route. Plätze ohne Zelterlaubnis (tents=no) fehlen.
+ */
+export function officialAround(
+  index: PoiIndex | null,
+  center: [number, number],
+  radiusKm: number,
+  line: LonLat[],
+  cum: number[],
+  excludeId?: number,
+  /** Routen-km des Mittelpunkts: Projektion nur im Abschnitt ± (Radius + 20 km), sonst ganze Route */
+  nearKm?: number,
+): NearbySpot[] {
+  if (!index || line.length < 2) return [];
+  const span = radiusKm + 20;
+  const from = nearKm === undefined ? 0 : Math.max(0, indexAtKm(cum, nearKm - span) - 1);
+  const to = nearKm === undefined ? line.length - 1 : Math.min(line.length - 1, indexAtKm(cum, nearKm + span));
+  return index
+    .nearest(center, OFFICIAL_SLEEP_CATS as Set<any>, radiusKm, 200)
+    .filter((r) => r.poi.id !== excludeId && isSleepSpot(r.poi))
+    .map((r) => {
+      const pr = projectOnLine([r.poi.lon, r.poi.lat], line, cum, from, to);
+      return { poi: r.poi, km: r.km, alongKm: pr.alongKm, offKm: pr.offKm };
+    });
 }

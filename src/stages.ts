@@ -1,4 +1,5 @@
 import { climb, indexAtKm, steepSections, type LonLat, type SteepSection } from "./geo";
+import { PIN_MAX_OFF_KM } from "./sleep";
 import { CAT_INFO, isSleepSpot, tentInfo, type Poi, type RoutePoi } from "./pois";
 
 export interface StageSettings {
@@ -98,7 +99,7 @@ export function planStages(
   if (!(total > 0)) return [];
   const pinnedIds = new Set(pinned);
   const sleepers = routePois.filter(
-    (r) => (pinnedIds.has(r.poi.id) ? r.offKm <= settings.sleepCorridorKm
+    (r) => (pinnedIds.has(r.poi.id) ? r.offKm <= Math.max(settings.sleepCorridorKm, PIN_MAX_OFF_KM)
       : isSleepSpot(r.poi) && !avoid.has(r.poi.id) && inReach(r.poi, r.offKm, settings.sleepCorridorKm)) && r.alongKm > 1 && r.alongKm < total - 1,
   );
   const nodes: Node[] = [{ km: 0, poi: null, off: 0 }];

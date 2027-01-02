@@ -5,10 +5,10 @@ import { Geolocation } from "@capacitor/geolocation";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Share } from "@capacitor/share";
 import { bboxOf, climb, cumulativeKm, haversineKm, indexAtKm, pointAtKm, projectOnLine, type LonLat } from "./geo";
-import { CAT_INFO, EXTRA_LABELS, loadCamp, loadPois, poisAlongRoute, tentInfo, type Cat, type Poi, type PoiIndex, type RoutePoi } from "./pois";
+import { CAT_INFO, EXTRA_LABELS, loadCamp, loadPois, poisAlongRoute, tentInfo, withPinned, type Cat, type Poi, type PoiIndex, type RoutePoi } from "./pois";
 import { accessText, badAccess, isUnreachable, stageTrack, trimAccess, type Access } from "./access";
 import { BOOKABLE, contactHtml, contactInline } from "./booking";
-import { budgetFor, rankSleep, shelterNear, sleepExtra, spotNote, waterLabel, type Candidate } from "./sleep";
+import { budgetFor, officialAround, PIN_MAX_OFF_KM, rankSleep, shelterNear, sleepExtra, spotNote, waterLabel, type Candidate } from "./sleep";
 import { alternativesNear, fitToDays, inReach, planStages, toDayPlan, type DayPlan, type Stage } from "./stages";
 import { brouterRoute, parseGpx, PROFILE_INFO, toGpx, type RouteProfile } from "./route";
 import { appendPoint, assemble, fromPlan, insertPoint, markRoutedDirty, movePoint, pendingLegs, removePoint, type Editable } from "./legs";
@@ -70,6 +70,10 @@ const S = {
   accessBusy: false,
   /** Test-Modus: Position, Uhrzeit und gefahrene km von Hand setzen */
   fake: { on: false, picking: false, time: "14:00", km: 20 },
+  /** Umkreis (km) für offizielle Alternativen zum geplanten Schlafplatz */
+  altRadius: 5,
+  /** Zusätzlich auf der Karte gezeigte Plätze (Alternativen abseits des Korridors) */
+  extraPois: [] as Poi[],
 };
 
 let mv: MapView;
@@ -236,7 +240,7 @@ function recompute() {
   const line = S.plan.line;
   if (line.length > 1 && S.index) {
     S.cum = cumulativeKm(line);
-    S.routePois = poisAlongRoute(S.index, line, 3, S.cum);
+    S.routePois = withPinned(poisAlongRoute(S.index, line, 3, S.cum), S.index, line, S.cum, S.plan.pinned);
     const extra = sleepExtra(S.index), avoid = avoidIds();
     const run = (st: typeof S.plan.settings) => toDayPlan(planStages(line, S.cum, S.routePois, st, S.plan.pinned, extra, avoid), st.restAfter);
     // Die Reisedaten geben den Rahmen vor: reicht die Zeit nicht, plant die App längere Etappen (bis „höchstens“)
@@ -367,8 +371,14 @@ function updateMap() {
     const a = accessOf(s.end);
     return s.end && a?.ok ? [[...a.line, [s.end.lon, s.end.lat] as LonLat]] : [];
   }));
-  const pois = S.plan.line.length > 1 && !S.showAllPois ? S.routePois.map((r) => r.poi) : S.index?.all ?? [];
-  mv.setPois(pois, mapCats());
+  let pois = S.plan.line.length > 1 && !S.showAllPois ? S.routePois.map((r) => r.poi) : S.index?.all ?? [];
+  let cats = mapCats();
+  if (S.extraPois.length && pois !== S.index?.all) {
+    const have = new Set(pois.map((p) => p.id));
+    pois = [...pois, ...S.extraPois.filter((p) => !have.has(p.id))];
+    cats = new Set([...cats, ...S.extraPois.map((p) => p.cat)]);
+  }
+  mv.setPois(pois, cats);
   mv.setPosition(S.pos);
 }
 
@@ -644,6 +654,15 @@ function elevationSvg(s: Stage): string {
     <div class="muted" style="font-size:12px">Höhe ${Math.round(lo)}–${Math.round(hi)} m${s.steep.length ? ` · <span class="warn">rot: steiler als ${S.plan.settings.steepPct} %</span>` : ""}</div>`;
 }
 
+/** Eine Zeile unter dem Schlafplatz: die nächsten offiziellen Plätze im Umkreis (tippen öffnet die Auswahl). */
+function altHint(s: Stage): string {
+  if (!s.end) return "";
+  const near = officialNearStage(s, S.altRadius);
+  if (!near.length) return "";
+  const top = near.slice(0, 3).map((a) => `${CAT_INFO[a.poi.cat].icon} ${km(a.km, 1)}`).join(" · ");
+  return `<div class="muted click" data-move="${s.day}" style="font-size:13px;padding-left:22px">Alternativen im Umkreis ${S.altRadius} km: ${top}${near.length > 3 ? ` · +${near.length - 3}` : ""} ›</div>`;
+}
+
 function dayCard(d: DayPlan): string {
   const date = fmtDate(dateOfDay(d.day));
   if (d.type === "rest") return `<div class="card day rest"><b>Tag ${d.day}</b> <span class="muted">${date}</span> · Ruhetag 🏖️</div>`;
@@ -654,6 +673,7 @@ function dayCard(d: DayPlan): string {
     <div class="muted">↗ ${s.up} Hm ↘ ${s.down} Hm · km ${Math.round(s.fromKm)}–${Math.round(s.toKm)}</div>
     <div>🌙 ${s.end ? `${CAT_INFO[s.end.cat].icon} ${esc(poiName(s.end))}${s.endOffKm > 0.3 ? ` <span class="muted">(${km(s.endOffKm, 1)} abseits)</span>` : ""}${waterLabel(s.end, S.index) ? ` <span class="muted">· 💧 ${esc(waterLabel(s.end, S.index))}</span>` : ""}${spotNote(s.end, S.index) ? ` <span class="muted">· ${esc(spotNote(s.end, S.index))}</span>` : ""}` : "Ziel"}</div>
     ${accessHtml(s)}
+    ${altHint(s)}
     ${s.end && BOOKABLE.has(s.end.cat) ? `<div style="font-size:13px;padding-left:22px">${contactInline(s.end, esc)}</div>` : ""}
     ${s.lunch ? `<div>🍽️ Mittag: 🏊 ${esc(poiName(s.lunch))}</div>` : ""}
     ${elevationSvg(s)}
@@ -830,37 +850,101 @@ function waypointMenu(i: number) {
   );
 }
 
+/** Legt einen Platz als Schlafplatz für die Etappe fest (ersetzt die bisherige Fixierung dieses Tages). */
+async function pickStageEnd(s: Stage, id: number) {
+  S.plan.pinned = S.plan.pinned.filter((p) => p !== s.end!.id);
+  S.plan.pinned = S.plan.pinned.filter((p) => {
+    const rp = S.routePois.find((r) => r.poi.id === p);
+    return !rp || rp.alongKm <= s.fromKm || rp.alongKm >= s.toKm + 15;
+  });
+  S.plan.pinned.push(id);
+  S.extraPois = [];
+  await savePlan(S.plan);
+  closeSheet();
+  recompute();
+  render();
+}
+
+/** Kurzer Hinweis zur Verlässlichkeit eines offiziellen Platzes (eine Zeile). */
+function officialNote(p: Poi): string {
+  if (p.cat === "vindskydd") return p.x.neu ? "🟡 nur Behörde" : p.x.ver ? "✅ bestätigt" : "⚪ nur OSM";
+  if (p.cat === "camping") return tentInfo(p) === "ja" ? "Zelte erlaubt" : "Zelte nicht eingetragen";
+  if (p.cat === "lager") return p.x.fee && p.x.fee !== "no" ? "Gebühr" : "";
+  return "";
+}
+
+const ALT_RADII = [3, 5, 10];
+
+function officialNearStage(s: Stage, radius: number) {
+  if (!s.end) return [];
+  const end = s.end;
+  // Doppelte OSM-Einträge desselben Platzes (Punkt + Fläche) nicht als Alternative zeigen
+  return officialAround(S.index, [end.lon, end.lat], radius, S.plan.line, S.cum, end.id, s.toKm)
+    .filter((a) => !(a.poi.cat === end.cat && a.km < 0.15));
+}
+
 function moveStageEnd(day: number) {
   const s = S.stages.find((x) => x.day === day);
   if (!s || !s.end) return;
   const alts = alternativesNear(S.routePois, s.toKm, 15, S.plan.settings.sleepCorridorKm);
+  const near = officialNearStage(s, S.altRadius);
+  const stageLen = (alongKm: number, offKm: number) => alongKm - s.fromKm + offKm;
+  const officialList = near.length
+    ? near.map((a) => {
+        const canPick = a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
+        const note = officialNote(a.poi);
+        return `<div class="list-item click" data-info="${a.poi.id}"><span class="ico">${CAT_INFO[a.poi.cat].icon}</span>
+        <div class="main"><b>${esc(poiName(a.poi))}</b><div class="muted">${esc(CAT_INFO[a.poi.cat].label)}${note ? ` · ${esc(note)}` : ""}</div>
+        <div class="muted">${km(a.km, 1)} vom geplanten Platz · ${km(a.offKm, 1)} abseits der Route${canPick ? ` · Etappe ${km(stageLen(a.alongKm, a.offKm))}` : ""}</div></div>
+        ${canPick ? `<button class="btn small" data-pick="${a.poi.id}">Nehmen</button>` : ""}</div>`;
+      }).join("")
+    : `<p class="muted">Kein offizieller Zeltplatz, Vindskydd oder Campingplatz im Umkreis von ${S.altRadius} km.</p>`;
   openSheet(
-    `<h3>Schlafplatz für Tag ${day}</h3><p class="muted">Aktuell: ${esc(poiName(s.end))}. Etappe dann:</p>
+    `<h3>Schlafplatz für Tag ${day}</h3><p class="muted">Aktuell: ${CAT_INFO[s.end.cat].icon} ${esc(poiName(s.end))}.</p>
+    <h4>Offizielle Plätze im Umkreis</h4>
+    <p class="muted">Zeltplätze, Vindskydd, Campingplätze und Hütten rund um den geplanten Platz, auch abseits der Route. Entfernungen in Luftlinie; den fahrbaren Weg dorthin berechnet die App nach „Nehmen“ (Zufahrt, braucht Internet).</p>
+    <div class="row">${ALT_RADII.map((r) => `<button class="btn small ${r === S.altRadius ? "" : "secondary"}" data-radius="${r}">${r} km</button>`).join("")}
+    ${near.length ? `<button class="btn small secondary" id="altMap">Auf der Karte zeigen</button>` : ""}</div>
+    ${officialList}
+    <h4>Entlang der Route (±15 km)</h4>
     ${alts
       .map((a) => {
-        const len = a.alongKm - s.fromKm + a.offKm;
         return `<div class="list-item click" data-pick="${a.poi.id}"><span class="ico">${CAT_INFO[a.poi.cat].icon}</span>
         <div class="main"><b>${esc(poiName(a.poi))}</b><div class="muted">${esc(CAT_INFO[a.poi.cat].label)} · ${km(a.offKm, 1)} abseits</div></div>
-        <span class="dist">${km(len)}</span></div>`;
+        <span class="dist">${km(stageLen(a.alongKm, a.offKm))}</span></div>`;
       })
       .join("")}`,
-    (el) =>
+    (el) => {
       el.querySelectorAll<HTMLElement>("[data-pick]").forEach((it) =>
-        it.addEventListener("click", async () => {
-          const id = Number(it.dataset.pick);
-          S.plan.pinned = S.plan.pinned.filter((p) => p !== s.end!.id);
-          // Fixierungen dieses Tages durch die neue ersetzen
-          S.plan.pinned = S.plan.pinned.filter((p) => {
-            const rp = S.routePois.find((r) => r.poi.id === p);
-            return !rp || rp.alongKm <= s.fromKm || rp.alongKm >= s.toKm + 15;
-          });
-          S.plan.pinned.push(id);
-          await savePlan(S.plan);
-          closeSheet();
-          recompute();
-          render();
+        it.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          pickStageEnd(s, Number(it.dataset.pick));
         }),
-      ),
+      );
+      el.querySelectorAll<HTMLElement>("[data-info]").forEach((it) =>
+        it.addEventListener("click", () => {
+          const a = near.find((x) => x.poi.id === Number(it.dataset.info));
+          if (!a) return;
+          const canPick = a.offKm <= PIN_MAX_OFF_KM && a.alongKm > s.fromKm + 1;
+          showPoi(a.poi, canPick ? { label: `Als Schlafplatz für Tag ${day} nehmen`, onPick: () => pickStageEnd(s, a.poi.id) } : undefined);
+        }),
+      );
+      el.querySelectorAll<HTMLElement>("[data-radius]").forEach((b) =>
+        b.addEventListener("click", () => {
+          S.altRadius = Number(b.dataset.radius);
+          save("altRadius", S.altRadius);
+          moveStageEnd(day);
+        }),
+      );
+      el.querySelector("#altMap")?.addEventListener("click", () => {
+        S.extraPois = near.map((a) => a.poi);
+        updateMap();
+        const pts = [s.end!, ...S.extraPois];
+        const lons = pts.map((p) => p.lon), lats = pts.map((p) => p.lat);
+        mv.fit([Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)]);
+        closeSheet();
+      });
+    },
   );
 }
 
@@ -1114,7 +1198,7 @@ function verifyBadge(p: Poi): string {
   return `<p>⚪ <b>Nur OpenStreetMap</b>, keine zweite Quelle gefunden. Vorher im Luftbild oder vor Ort prüfen.</p>`;
 }
 
-function showPoi(p: Poi) {
+function showPoi(p: Poi, pick?: { label: string; onPick: () => void }) {
   const rows = p.cat === "zeltplatz" ? "" : Object.entries(p.x)
     .filter(([k]) => !HIDDEN_EXTRAS.has(k) && !(BOOKABLE.has(p.cat) && CONTACT_KEYS.has(k)))
     .map(([k, v]) => {
@@ -1158,10 +1242,12 @@ function showPoi(p: Poi) {
     ${contactHtml(p, esc)}
     ${p.cat === "zeltplatz" ? "" : rows ? `<table>${rows}</table>` : `<p class="muted">Keine weiteren Angaben in OpenStreetMap.</p>`}
     ${p.cat === "vindskydd" || p.cat === "unterstand" || p.cat === "huette" || p.cat === "zeltplatz" ? `<p><a href="${sat}" target="_blank">Luftbild ansehen (online)</a></p>` : ""}
+    ${pick ? `<div class="row" style="margin-top:10px"><button class="btn" id="poiPick">${esc(pick.label)}</button></div>` : ""}
     <div class="row" style="margin-top:10px"><a class="btn" href="geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}(${encodeURIComponent(poiName(p))})">Navigieren</a>
     <button class="btn secondary" id="poiZoom">Auf Karte</button>
     <button class="btn secondary" id="poiSat">Luftbild in der App</button></div>`,
     (el) => {
+      el.querySelector("#poiPick")?.addEventListener("click", () => pick!.onPick());
       el.querySelector("#poiZoom")!.addEventListener("click", () => {
         mv.map.flyTo({ center: [p.lon, p.lat], zoom: 15 });
         closeSheet();
@@ -1724,6 +1810,7 @@ async function init() {
   S.access = (await load<Record<string, Access> | null>("access", null)) ?? {};
   S.esriKey = await load("esriKey", "");
   S.eigRadius = await load("eignungRadius", 500);
+  S.altRadius = await load("altRadius", 5);
   const wantSat = await load("sat", false);
   S.cycle = await load("cycleLayer", false);
   const vis = await load<Cat[] | null>("visibleCats", null);

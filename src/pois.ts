@@ -170,6 +170,22 @@ export function poisAlongRoute(
   return [...seen.values()].sort((a, b) => a.alongKm - b.alongKm);
 }
 
+/**
+ * Von Hand festgelegte Schlafplätze ergänzen, die außerhalb des Korridors liegen
+ * (z. B. ein Zeltplatz 5 km abseits), damit die Etappenplanung sie findet.
+ */
+export function withPinned(routePois: RoutePoi[], index: PoiIndex, line: LonLat[], cum: number[], pinned: number[]): RoutePoi[] {
+  const have = new Set(routePois.map((r) => r.poi.id));
+  const add: RoutePoi[] = [];
+  for (const id of pinned) {
+    const poi = index.all[id];
+    if (!poi || have.has(id)) continue;
+    const pr = projectOnLine([poi.lon, poi.lat], line, cum);
+    add.push({ poi, alongKm: pr.alongKm, offKm: pr.offKm });
+  }
+  return add.length ? [...routePois, ...add].sort((a, b) => a.alongKm - b.alongKm) : routePois;
+}
+
 async function fetchGzipJson(url: string, label: string): Promise<any> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${label} nicht gefunden (${res.status})`);
